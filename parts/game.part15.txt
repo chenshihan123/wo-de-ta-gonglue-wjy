@@ -1,0 +1,485 @@
+ch(e){toast('回溯失败，请重试');}
+}
+/* ═══════════ V11.18 F1：章节快进 ═══════════ */
+/* 依据 r.path 记录的选择序列，精确重建任意已解锁章节的进入状态（数值/旗标/回忆册）。 */
+function jumpToChapter(n){
+  if(trueMode){toast('大结局进行中，无法跳章');return;}
+  const r=R(),len=CW().length;
+  if(!(n>=1&&n<=len)){toast('章节无效');return;}
+  if(!Array.isArray(r.path)){toast('此存档创建于旧版本，暂不支持章节快进（新开一局后可用）');return;}
+  for(let i=0;i<n-1;i++){if(r.path[i]<0){toast('前置章节缺少选择记录，暂无法快进');return;}}
+  if(r.ch===n&&!r.finished&&r.commit===0){toast('已在第'+n+'章');return;}
+  try{snapshotSave('跳章前');}catch(e){}
+  /* 重放 1..n-1 章选择（与 chooseChapter 同一套鈳制，确保数值一致） */
+  r.stats={l:0,t:0,f:0,p:0,h:0};
+  r.flags={};FK_OF().forEach(k=>{r.flags[k]=0;});
+  r.album=Array(len).fill(0);
+  const CH=CW();
+  for(let i=0;i<n-1;i++){
+    const ch=CH[i];
+    const opts=(ch.choices&&ch.choices.length)?ch.choices:FALLBACK;
+    const o=opts[r.path[i]]||opts[0];
+    r.stats.l=Math.max(0,Math.min(30,r.stats.l+(o.love||0)));
+    r.stats.t=Math.max(0,Math.min(30,r.stats.t+(o.tacit||0)));
+    r.stats.f=Math.max(0,Math.min(30,r.stats.f+(o.fire||0)));
+    r.stats.p=Math.max(0,Math.min(30,r.stats.p+(o.poison||0)));
+    r.stats.h=Math.max(0,Math.min(30,r.stats.h+(o.hate||0)));
+    r.album[i]=1;
+    if(o.flag&&r.flags)r.flags[o.flag]=1;
+  }
+  r.commit=0;r.commitReply='';r.finished=false;
+  seceLog('rollback','快进至第'+n+'章');
+  save();
+  /* 中断当前节拍队列（typeLine/chCard 均带 session 校验） */
+  session++;beatQueue=[];beatDone=null;skipFn=null;phase='idle';
+  hideChoices();storyBox.innerHTML='';
+  toast('⏩ 已快进至第'+n+'章（数值按选择记录重建）');
+  vib([15,40,15]);
+  startChapter(n);
+}
+function openJump(){
+  if(trueMode){toast('大结局进行中，无法跳章');return;}
+  /* ★ V11.19 A1：跳章弹窗期间暂停自动播放（与 openLog 行为一致） */
+  clearAuto();
+  const r=R(),CH=CW(),len=CH.length;
+  let old=document.getElementById('jumpModal');
+  if(old)old.remove();
+  const modal=document.createElement('div');
+  modal.id='jumpModal';
+  const card=document.createElement('div');card.className='jcard';
+  const head=document.createElement('div');head.className='sub';head.style.textAlign='center';
+  head.textContent='—— 章 节 快 进 ——';
+  const tip=document.createElement('div');tip.className='jtip';
+  tip.textContent='跳到已解锁的章节重新选择，数值按你的选择记录重建';
+  card.appendChild(head);card.appendChild(tip);
+  let prefixOk=true;
+  for(let n=1;n<=len;n++){
+    const row=document.createElement('button');
+    row.className='jrow'+(r.ch===n?' cur':'');
+    const ok=prefixOk;
+    const tag=document.createElement('span');tag.className='jtag';
+    const name=document.createElement('span');name.textContent=(S.wk===3?'🏠 ':S.wk===2?'🌊 ':'')+n+'. '+CH[n-1].title;
+    if(!ok){row.disabled=true;tag.textContent='🔒';}
+    else if(r.ch===n){row.disabled=true;tag.textContent='📍';}
+    else{tag.textContent='⏩';}
+    row.appendChild(tag);row.appendChild(name);
+    row.onclick=()=>{modal.remove();if(ok&&r.ch!==n)jumpToChapter(n);};
+    card.appendChild(row);
+    if(!Array.isArray(r.path)||r.path[n-1]<0)prefixOk=false;
+  }
+  const back=document.createElement('button');back.className='jback';back.textContent='取消';
+  back.onclick=()=>modal.remove();
+  card.appendChild(back);
+  modal.appendChild(card);
+  modal.onclick=e=>{if(e.target===modal)modal.remove();};
+  document.body.appendChild(modal);
+}
+function resumeAfterCommit(){
+  const r=R(),n=CW().length;
+  const c=r.commit,reply=r.commitReply||'';
+  trueMode=false;
+  showScreen('game');
+  if(c>=n){
+    r.ch=n;save();setHeader();updateStats();
+    runBeats([reply],()=>{r.commit=0;r.commitReply='';save();finishRun();});
+  }else{
+    r.ch=c+1;save();setHeader();updateStats();
+    E.chSub.textContent='▶ 接着上次的进度…';
+    runBeats([reply],()=>{
+      r.commit=0;r.commitReply='';save();
+      setHeader();
+      logHeader();
+      runBeats(CW()[r.ch-1].story,renderChapterChoices);
+    });
+  }
+}
+function finishRun(){
+  migrate();
+  const r=R(),n=CW().length;
+  r.album[n-1]=1;
+  r.commit=0;r.commitReply='';
+  r.finished=true;
+  r.ck=null;
+  const id=curEnding(r.stats);
+  if(S.wk===1){
+    if(!S.endings.includes(id)){S.endings.push(id);newUnlocks.push({w:1,id});}
+  }else if(S.wk===2){
+    if(!S.endings2.includes(id)){S.endings2.push(id);newUnlocks.push({w:2,id});}
+  }else{
+    if(!S.endings3.includes(id)){S.endings3.push(id);newUnlocks.push({w:3,id});}
+  }
+  save();
+  snapshotSave(S.wk===3?'终章篇通关':S.wk===2?'高中篇通关':'攻略篇通关');
+  if(S.wk===1){unlockAch('end1');checkRunAchs();checkGlobalAchs();}
+  else if(S.wk===2){unlockAch2('w2end1');unlockAch2('w2clear');checkRunAchs2();checkGlobalAchs2();}
+  else{unlockAch3('w3end1');unlockAch3('w3clear');checkRunAchs3();checkGlobalAchs3();}
+  showEnding(id,false);
+}
+function e5Reachable(T,l,h,k){
+  if(k==null)return true;
+  let ok=false;
+  SUFFIX[k].forEach(key=>{
+    const a=key.split(',').map(Number);
+    if(T+a[0]<=16&&l+a[1]<=6&&h+a[2]<=7)ok=true;
+  });
+  return ok;
+}
+function computeEnding1(s,k){
+  const l=s.l,t=s.t,f=s.f,p=s.p,h=s.h,T=l+t+f+p+h;
+  const fl=(S.w1&&S.w1.flags)||{};
+  if(h>=8&&l<9)return 10;
+  if(fl.eraser&&t>=9)return 16;
+  if(fl.midnight&&l>=10)return 17;
+  if(fl.sakura&&l>=6&&f>=6)return 18;
+  if(p>=10&&l>=7)return 9;
+  if(l>=15)return 8;
+  if(l>=14)return 1;
+  if(t>=15)return 2;
+  if(f>=12)return 3;
+  if(f>=10&&l<=5)return 13;
+  if(t>=12&&h<=1&&l>=7)return 12;
+  if(h>=4&&p>=5&&l>=10)return 14;
+  if(T<=16&&l<=6&&e5Reachable(T,l,h,k))return 5;
+  if(l>=8&&t>=8&&f>=8)return 4;
+  if(l>=9)return 6;
+  return 7;
+}
+function computeEnding2(s){
+  const l=s.l,t=s.t,f=s.f,p=s.p,h=s.h;
+  const fl=(S.w2&&S.w2.flags)||{};
+  if(h>=7&&l<7)return 4;
+  if(fl.umbrella&&l>=5&&f>=4)return 7;
+  if(fl.ticket&&t>=7)return 6;
+  if(fl.video&&l>=7)return 5;
+  if(l>=12)return 1;
+  if(t>=10)return 2;
+  if(f>=8)return 3;
+  if(f>=6&&l<=4)return 10;
+  if(l>=6&&t>=6&&f>=5)return 8;
+  return 9;
+}
+function computeEnding3(s){
+  const l=s.l,t=s.t,f=s.f,p=s.p,h=s.h;
+  const fl=(S.w3&&S.w3.flags)||{};
+  if(h>=6&&l<6)return 5;
+  if(fl.ring&&l>=8)return 8;
+  if(fl.home&&l>=6&&t>=6)return 9;
+  if(l>=11)return 1;
+  if(t>=9)return 2;
+  if(f>=7)return 3;
+  if(f>=5&&l<=4)return 6;
+  if(l>=5&&t>=5&&f>=4)return 4;
+  return 7;
+}
+
+/* ═══════════ 大结局（周目感知） ═══════════ */
+function startTrue(){
+  hideChoices();storyBox.innerHTML='';showHint(false);
+  trueMode=true;
+  E.trend.textContent='';
+  runLog=[];
+  const rr=R();
+  if(rr.finished||(!rr.commit&&rr.ch<=1)){
+    rr.stats={l:0,t:0,f:0,p:0,h:0};save();
+  }
+  updateStats();
+  logPush('h',S.wk===3?'💒 大结局 · 一生的答案·余生':S.wk===2?'🌊 大结局 · 一生的答案':'🌟 大结局 · 一整年的答案');
+  if(S.wk===1){
+    setHeader('🌟 大结局');showScreen('game');
+    showChapterCard({num:'🌟 大 结 局',time:'收集了全部结局之后',title:'一整年的答案'},
+      ()=>runBeats(TRUE_STORY,()=>renderChoicesWith(TRUE_CHOICES,'六月的答案，你要不要听？',chooseTrue)));
+  }else if(S.wk===2){
+    setHeader('🌊 大结局');showScreen('game');
+    showChapterCard({num:'🌊 大 结 局',time:'收集了高中篇全部结局之后',title:'一生的答案'},
+      ()=>runBeats(TRUE2_STORY,()=>renderChoicesWith(TRUE2_CHOICES,'行李箱还没放下，你要不要听？',chooseTrue)));
+  }else{
+    setHeader('💒 大结局');showScreen('game');
+    showChapterCard({num:'💒 大 结 局',time:'收集了终章篇全部结局之后',title:'一生的答案 · 余生'},
+      ()=>runBeats(TRUE3_STORY,()=>renderChoicesWith(TRUE3_CHOICES,'这一页答案，你要不要听？',chooseTrue)));
+  }
+}
+function chooseTrue(i,o){
+  if(phase!=='choice')return;
+  hideChoices();
+  logPush('c',o.t);
+  const wk=S.wk;
+  const finals=wk===3?TRUE3_FINAL:wk===2?TRUE2_FINAL:TRUE_FINAL;
+  runBeats([o.reply,...finals],()=>{
+    if(wk===1){
+      if(!S.trueGot)newUnlocks.push({w:1,id:15});
+      S.trueGot=true;
+    }else if(wk===2){
+      if(!S.trueGot2)newUnlocks.push({w:2,id:99});
+      S.trueGot2=true;
+    }else{
+      if(!S.trueGot3)newUnlocks.push({w:3,id:199});
+      S.trueGot3=true;
+    }
+    save();
+    snapshotSave('达成大结局');
+    document.body.classList.add('gold');
+    if(wk===1)checkGlobalAchs();
+    else if(wk===2)checkGlobalAchs2();
+    else checkGlobalAchs3();
+    showEnding(wk===1?15:wk===2?99:199,false);
+  });
+}
+
+/* ═══════════ 结局页（显式携带周目） ═══════════ */
+function endingSlot(id,wk){
+  const list=wk===3?ALL3:wk===2?ALL2:ALL1;
+  const i=list.findIndex(x=>x.id===id);
+  return i>=0?(i+1):id;
+}
+const ST_DEFS=[['l','💗','love'],['t','📖','tacit'],['f','🔥','fire'],['p','🗡️','poison'],['h','💢','hate']];
+function renderEndStats(st,show){
+  const el=E.edStats;
+  if(!show){
+    el.className='estats';el.textContent='';el.style.display='none';
+    el.removeAttribute('aria-label');
+    return;
+  }
+  el.style.display='';
+  el.className='estats strow';
+  el.innerHTML='';
+  ST_DEFS.forEach(([k,ic,cls],i)=>{
+    const sp=document.createElement('span');
+    sp.className='stchip '+cls;
+    sp.style.setProperty('--i',i);
+    sp.textContent=ic+st[k];
+    el.appendChild(sp);
+  });
+  el.setAttribute('aria-label','本局累计：💗'+st.l+' · 📖'+st.t+' · 🔥'+st.f+' · 🗡️'+st.p+' · 💢'+st.h);
+  /* ★ V11.18 F2：结局屏五维雷达图 */
+  try{
+    const old=el.querySelector('canvas.radar');
+    if(old)old.remove();
+    const cvs=document.createElement('canvas');
+    cvs.className='radar';cvs.width=132;cvs.height=124;
+    cvs.setAttribute('role','img');
+    cvs.setAttribute('aria-label','五维雷达图：心动'+st.l+' 默契'+st.t+' 热血'+st.f+' 毒舌'+st.p+' 仇恨'+st.h);
+    drawRadar(cvs,st);
+    el.appendChild(cvs);
+  }catch(e){}
+}
+/* 五维雷达绘制（max=30，粉色主题；reduced-motion 无影响，静态图） */
+function drawRadar(cvs,st){
+  const ctx=cvs.getContext('2d');if(!ctx)return;
+  const W=cvs.width,H=cvs.height,cx=W/2,cy=H/2+6,R=44,MAX=30;
+  const keys=['l','t','f','p','h'];
+  const labels=['💗','📖','🔥','🗡️','💢'];
+  const pt=(i,ratio)=>{
+    const ang=-Math.PI/2+i*(Math.PI*2/5);
+    return[cx+Math.cos(ang)*R*ratio,cy+Math.sin(ang)*R*ratio];
+  };
+  ctx.clearRect(0,0,W,H);
+  /* 网格（25/50/75/100%） */
+  ctx.strokeStyle='rgba(242,123,169,.22)';ctx.lineWidth=1;
+  [0.25,0.5,0.75,1].forEach(r=>{
+    ctx.beginPath();
+    for(let i=0;i<5;i++){const[x,y]=pt(i,r);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+    ctx.closePath();ctx.stroke();
+  });
+  for(let i=0;i<5;i++){const[x,y]=pt(i,1);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(x,y);ctx.stroke();}
+  /* 数值多边形 */
+  ctx.beginPath();
+  for(let i=0;i<5;i++){
+    const v=Math.min(Math.max(st[keys[i]]||0,0),MAX);
+    const[x,y]=pt(i,v/MAX);
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle='rgba(244,143,177,.32)';ctx.fill();
+  ctx.strokeStyle='#f27ba9';ctx.lineWidth=2;ctx.stroke();
+  /* 顶点与标签 */
+  for(let i=0;i<5;i++){
+    const v=Math.min(Math.max(st[keys[i]]||0,0),MAX);
+    const[x,y]=pt(i,v/MAX);
+    ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fillStyle='#e75480';ctx.fill();
+    const[lx,ly]=pt(i,1.34);
+    ctx.font='12px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink')||'#5a3a4e';
+    ctx.fillText(labels[i],lx,ly);
+  }
+}
+function showEnding(id,review,wkIn){
+  const wk=wkIn||S.wk;
+  /* ★ V11.14 新增：大结局星光粒子（reduced-motion 下不生成） */
+  const spawnSparks=()=>{
+    try{
+      if(reduced())return;
+      const host=document.querySelector('#scr-ending .card');
+      if(!host||host._sparks)return;
+      host._sparks=true;
+      const glyphs=['✨','⭐','💫','🌟'];
+      for(let i=0;i<14;i++){
+        const sp=document.createElement('span');
+        sp.className='spark';
+        sp.textContent=glyphs[i%4];
+        sp.style.left=(5+Math.random()*88)+'%';
+        sp.style.top=(3+Math.random()*80)+'%';
+        sp.style.animationDelay=(Math.random()*1.2)+'s';
+        sp.style.animationDuration=(1.2+Math.random()*1.4)+'s';
+        host.appendChild(sp);
+        const del=Math.random()*1400;
+        setTimeout(()=>{sp.remove();},3600+del);
+      }
+      /* ★ V11.15 修复B2：标志只在全部粒子回收后统一重置（原来被逐粒子提前清零，可重复生成） */
+      setTimeout(()=>{try{host._sparks=false;}catch(e){}},5100);
+    }catch(e){}
+  };
+  const list=wk===3?ALL3:wk===2?ALL2:ALL1;
+  const e=list.find(x=>x.id===id);if(!e)return;
+  E.edIcon.textContent=e.icon;
+  E.edDesc.textContent=e.desc;
+  /* ★ V11.20 修复 B4：数值/雷达显示被回顾周目的存档数值——
+     原来恒用 R()（当前周目运行时），跨周目回顾时显示错误数值。
+     正常结局 wk===S.wk，二者等价；回顾时用对应周目存档。 */
+  const wkRun=wk===3?S.w3:wk===2?S.w2:S.w1;
+  renderEndStats((wkRun&&wkRun.stats)?wkRun.stats:{l:0,t:0,f:0,p:0,h:0},!review&&id!==15&&id!==99&&id!==199);
+  E.edNote.textContent=(review?'↺ 回顾模式 · ':'')+'已收录进结局图鉴 · '+(wk===3?'终章篇':wk===2?'高中篇':'攻略篇')+' 第 '+endingSlot(id,wk)+' 格 ✨';
+  showScreen('ending');
+  if(id===15||id===99||id===199){document.body.classList.add('gold');spawnSparks();}
+  const icC=wk===3?IC_CHEER3:wk===2?IC_CHEER2:IC_CHEER;
+  const icF=wk===3?IC_FALL3:wk===2?IC_FALL2:IC_FALL;
+  let ic='ic-soft';
+  if(icC.includes(id))ic='ic-cheer';
+  else if(icF.includes(id))ic='ic-fall';
+  E.edIcon.className='bigicon '+ic+((id===15||id===99||id===199)?' trueglow':'');
+  const card=E.edIcon.closest('.card');
+  if(card){
+    card.classList.remove('shakecard');
+    if(id===10&&!review){void card.offsetWidth;card.classList.add('shakecard');}
+  }
+  typeChars(E.edName,e.name);
+  const cheer=wk===3?CHEER3:wk===2?CHEER2:CHEER_ENDS;
+  if(!review&&cheer.includes(id)&&window.__petalBurst)window.__petalBurst();
+  if(!review&&(id===15||id===99||id===199)&&window.__petalBurst)window.__petalBurst(40,true);
+  if(!review)vib((id===15||id===99||id===199)?[40,80,40,80,120]:(id===10?[60,120,60]:[30,60,30]));
+}
+
+/* ═══════════ 图鉴（三周目标签） ═══════════ */
+function buildGallery(t){
+  galTab=t;
+  E.galTab1.classList.toggle('on',t===1);
+  E.galTab2.classList.toggle('on',t===2);
+  E.galTab3.classList.toggle('on',t===3);
+  const list=t===3?ALL3:t===2?ALL2:ALL1;
+  E.galleryGrid.innerHTML='';
+  list.forEach((e,idx)=>{
+    const un=t===3
+      ?(e.id===199?S.trueGot3:S.endings3.includes(e.id))
+      :t===2
+      ?(e.id===99?S.trueGot2:S.endings2.includes(e.id))
+      :(e.id===15?S.trueGot:S.endings.includes(e.id));
+    const d=document.createElement('div');
+    d.className='gcard '+(un?'un':'lk');
+    d.style.setProperty('--d',Math.min(idx,13));
+    if(un){
+      cardFill(d,e.icon,e.name,e.desc);
+      if(newUnlocks.some(u=>u.w===t&&u.id===e.id))d.classList.add('newend');
+      d.onclick=()=>showEnding(e.id,true,t);
+    }else if(e.special){
+      cardFill(d,'🔖','？？？','章节专属结局');
+    }else{
+      cardFill(d,'❓','？？？','尚未解锁');
+    }
+    E.galleryGrid.appendChild(d);
+  });
+  newUnlocks=newUnlocks.filter(u=>u.w!==t);
+  const done=t===3?(S.endings3.length+(S.trueGot3?1:0))
+    :t===2?(S.endings2.length+(S.trueGot2?1:0))
+    :(S.endings.length+(S.trueGot?1:0));
+  const total=list.length;
+  E.galleryProg.textContent='收集进度 '+done+' / '+total;
+  setLines(E.galleryHint,t===3
+    ?['集齐 '+ENDINGS3.length+' 个结局 → 解锁 💒 终章篇大结局',
+      '点击已解锁的卡片，可重温结局内容 ↺']
+    :t===2
+    ?['集齐 '+ENDINGS2.length+' 个结局 → 解锁 🌊 高中篇大结局',
+      '点击已解锁的卡片，可重温结局内容 ↺']
+    :['集齐 '+ENDINGS.length+' 个结局 → 解锁 🌟 大结局',
+      '点击已解锁的卡片，可重温结局内容 ↺']);
+}
+function buildAlbum(t){
+  albTab=t;
+  E.albTab1.classList.toggle('on',t===1);
+  E.albTab2.classList.toggle('on',t===2);
+  E.albTab3.classList.toggle('on',t===3);
+  /* ★ V11.18 F3b：回忆册进度条（与结局图鉴对称） */
+  try{
+    const albRun=t===3?S.w3:t===2?S.w2:S.w1;
+    const tot=(t===3?ALB3:t===2?ALB2:ALB1).length;
+    const done=(albRun&&Array.isArray(albRun.album))?albRun.album.slice(0,tot).filter(x=>x?1:0).length:0;
+    if(E.albumProg)E.albumProg.textContent='回忆进度 '+done+' / '+tot;
+  }catch(e){}
+  const alb=t===3?ALB3:t===2?ALB2:ALB1;
+  const run=t===3?S.w3:t===2?S.w2:S.w1;
+  E.albumGrid.innerHTML='';
+  alb.forEach((a,idx)=>{
+    const un=!!(run&&run.album&&run.album[idx]);
+    const d=document.createElement('div');
+    d.className='gcard '+(un?'un':'lk');
+    d.style.setProperty('--d',Math.min(idx,13));
+    cardFill(d,un?'📷':'🔒',a.m,un?a.t:'通过第'+(idx+1)+'章后点亮');
+    E.albumGrid.appendChild(d);
+  });
+}
+
+/* ═══════════ 存档码（WJY15 全量 + WJY14/WJY13 兼容 · S2 FNV + S7 SHA-256 双验和 · S16 代数） ═══════════ */
+function clampStat(v){return Math.min(30,Math.max(0,+(v)||0));}
+function clampCnt(v){return Math.min(999999,Math.max(0,+(v)||0));}
+function clampFlags(o,keys){const f={};keys.forEach(k=>f[k]=(o&&o[k])?1:0);return f;}
+function normRun(o,len,fk){
+  o=o||{};
+  const r={ch:Math.min(Math.max(+o.ch||1,1),len),
+    stats:{l:clampStat(o.stats&&o.stats.l),t:clampStat(o.stats&&o.stats.t),
+      f:clampStat(o.stats&&o.stats.f),p:clampStat(o.stats&&o.stats.p),
+      h:clampStat(o.stats&&o.stats.h)},
+    album:(Array.isArray(o.album)?o.album:[]).slice(0,len).map(x=>x?1:0),
+    commit:Math.min(Math.max(+o.commit||0,0),len),
+    commitReply:String(o.commitReply||'').slice(0,200),
+    finished:!!o.finished,
+    flags:clampFlags(o.flags,fk)};
+  while(r.album.length<len)r.album.push(0);
+  return r;
+}
+function arrEnd(a,valid){
+  return Array.isArray(a)?[...new Set(a.map(Number))].filter(x=>valid.includes(x)):[];
+}
+function arrAch(a,valid){
+  return Array.isArray(a)?[...new Set(a.map(String))].filter(x=>valid.includes(x)):[];
+}
+function exportPayload(){
+  return {v:14,layout:2,name:S.name,wk:S.wk,
+    /* ★ S16：携带代数——导入后代数连续，镜像/看门狗不会用旧数据回滚 */
+    g:S.g||0,
+    w1:S.w1,w2:S.w2,w3:S.w3,
+    endings:S.endings,endings2:S.endings2,endings3:S.endings3,
+    trueGot:S.trueGot,trueGot2:S.trueGot2,trueGot3:S.trueGot3,
+    ach:S.ach,ach2:S.ach2,ach3:S.ach3,set:S.set,cnt:S.cnt,
+    /* ★ V11.21 F9：兑换历史随码携带 */
+    redemLog:Array.isArray(S.redemLog)?S.redemLog.slice(-12):[]};
+}
+async function exportCode(){
+  const p=exportPayload();
+  let j=null;
+  try{j=JSON.stringify(p);}catch(e){return '';}
+  /* ★ S2 FNV + S7 SHA-256：双校验和均对「无 ck 字段」的原始 JSON 计算 */
+  try{p.ck=wfy(j);}catch(e){}
+  const c2=await sha256hex(j);
+  if(c2)p.ck2=c2;
+  try{return 'WJY14|'+btoa(unescape(encodeURIComponent(JSON.stringify(p))));}
+  catch(e){return '';}
+}
+async function exportAllCode(){
+  const code=await exportCode();
+  if(!code)return '';
+  const o={v:15,save:code,art:getArt()||''};
+  /* ★ V11.13 加固M7：立绘随码携带 FNV 校验和 */
+  if(o.art)o.artck=wfy(o.art);
+  try{return 'WJY15|'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));}
+  catch(e){return '';}
+}
+/* ★ S7：导入前异步预检（ck2 深度校验 + WJY15 新旧双格式展开 + 污染清洗 + S12 体积门禁 + 立绘提取） */
+async function preche
