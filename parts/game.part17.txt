@@ -1,0 +1,455 @@
+年 365 天，页页都是你'):'三本回忆册已经全部点亮啦～'
+  },
+  'WJY-100':{
+    w:1,
+    run(){
+      if(!S.w2)S.w2=mkRun(8,FK2);
+      if(!S.w3)S.w3=mkRun(6,FK3);
+      unlockAch2Silent('w2start');unlockAch3Silent('w3start');
+      const before=S.endings.length+S.endings2.length+S.endings3.length;
+      ENDINGS.filter(e=>e.special).forEach(e=>{
+        if(!S.endings.includes(e.id)){S.endings.push(e.id);newUnlocks.push({w:1,id:e.id});}
+      });
+      ENDINGS2.filter(e=>e.special).forEach(e=>{
+        if(!S.endings2.includes(e.id)){S.endings2.push(e.id);newUnlocks.push({w:2,id:e.id});}
+      });
+      ENDINGS3.filter(e=>e.special).forEach(e=>{
+        if(!S.endings3.includes(e.id)){S.endings3.push(e.id);newUnlocks.push({w:3,id:e.id});}
+      });
+      checkGlobalAchs();checkGlobalAchs2();checkGlobalAchs3();
+      save();
+      return (S.endings.length+S.endings2.length+S.endings3.length)-before;
+    },
+    msg:g=>g>0?('🔖 兑换成功！三周目新解锁 '+g+' 个专属结局 · 第 100 页的樱花，一直夹在那里'):'三周目专属结局已全部拥有啦～'
+  },
+  'WJY-ERASER':{
+    w:1,
+    run(){
+      if(!S.w2)S.w2=mkRun(8,FK2);
+      if(!S.w3)S.w3=mkRun(6,FK3);
+      unlockAch2Silent('w2start');unlockAch3Silent('w3start');
+      const before=S.endings.length+S.endings2.length+S.endings3.length;
+      ENDINGS.filter(e=>!e.special).forEach(e=>{
+        if(!S.endings.includes(e.id)){S.endings.push(e.id);newUnlocks.push({w:1,id:e.id});}
+      });
+      ENDINGS2.filter(e=>!e.special).forEach(e=>{
+        if(!S.endings2.includes(e.id)){S.endings2.push(e.id);newUnlocks.push({w:2,id:e.id});}
+      });
+      ENDINGS3.filter(e=>!e.special).forEach(e=>{
+        if(!S.endings3.includes(e.id)){S.endings3.push(e.id);newUnlocks.push({w:3,id:e.id});}
+      });
+      checkGlobalAchs();checkGlobalAchs2();checkGlobalAchs3();
+      save();
+      return (S.endings.length+S.endings2.length+S.endings3.length)-before;
+    },
+    msg:g=>g>0?('📖 兑换成功！三周目新解锁 '+g+' 个普通结局（专属与大结局请亲自体验）'):'三周目普通结局已全部拥有啦～'
+  },
+  'WJY-609':{
+    w:1,
+    run(){
+      if(!S.w2)S.w2=mkRun(8,FK2);
+      if(!S.w3)S.w3=mkRun(6,FK3);
+      unlockAch2Silent('w2start');unlockAch3Silent('w3start');
+      const before=(S.trueGot?1:0)+(S.trueGot2?1:0)+(S.trueGot3?1:0);
+      if(!S.trueGot){S.trueGot=true;newUnlocks.push({w:1,id:15});}
+      if(!S.trueGot2){S.trueGot2=true;newUnlocks.push({w:2,id:99});}
+      if(!S.trueGot3){S.trueGot3=true;newUnlocks.push({w:3,id:199});}
+      checkGlobalAchs();checkGlobalAchs2();checkGlobalAchs3();
+      save();
+      return ((S.trueGot?1:0)+(S.trueGot2?1:0)+(S.trueGot3?1:0))-before;
+    },
+    msg:g=>g>0?('💌🌊💒 兑换成功！三周目大结局已解锁 · 六月九日，晴。风把毕业歌吹得很远'):'三周目大结局已全部拥有啦～'
+  },
+  'WJY-FINAL':{
+    w:1,
+    run(){
+      if(!S.w2)S.w2=mkRun(8,FK2);
+      if(!S.w3)S.w3=mkRun(6,FK3);
+      unlockAch2Silent('w2start');unlockAch3Silent('w3start');
+      const before=S.endings.length+S.endings2.length+S.endings3.length+(S.trueGot?1:0)+(S.trueGot2?1:0)+(S.trueGot3?1:0);
+      ENDINGS.forEach(e=>{
+        if(!S.endings.includes(e.id)){S.endings.push(e.id);newUnlocks.push({w:1,id:e.id});}
+      });
+      ENDINGS2.forEach(e=>{
+        if(!S.endings2.includes(e.id)){S.endings2.push(e.id);newUnlocks.push({w:2,id:e.id});}
+      });
+      ENDINGS3.forEach(e=>{
+        if(!S.endings3.includes(e.id)){S.endings3.push(e.id);newUnlocks.push({w:3,id:e.id});}
+      });
+      if(!S.trueGot){S.trueGot=true;newUnlocks.push({w:1,id:15});}
+      if(!S.trueGot2){S.trueGot2=true;newUnlocks.push({w:2,id:99});}
+      if(!S.trueGot3){S.trueGot3=true;newUnlocks.push({w:3,id:199});}
+      checkGlobalAchs();checkGlobalAchs2();checkGlobalAchs3();
+      save();
+      return (S.endings.length+S.endings2.length+S.endings3.length+(S.trueGot?1:0)+(S.trueGot2?1:0)+(S.trueGot3?1:0))-before;
+    },
+    msg:g=>g>0?('💒 兑换成功！全收集达成（三周目结局 + 三大结局，共 '+g+' 项）· 往后的每一站，我们一起坐'):'全部内容已拥有啦～'
+  }
+};
+function redeem(){
+  const rem=rdlRemain();
+  if(rem){toast('⏳ 尝试过于频繁，请 '+rem+' 秒后再试');return;}
+  const raw=(E.redeemIn.value||'');
+  let code=raw
+    .replace(/[\u200B-\u200D\uFEFF\u00A0\u1680\u180E\u2000-\u200F\u202F\u205F\u3000\s]/g,'')
+    .replace(/[\uFF0D\u2013\u2014\u2212\u2012\u2043]/g,'-')
+    .replace(/[\uFF0F\u2215]/g,'/')
+    .toUpperCase();
+  if(!code){toast('请先输入兑换码');return;}
+  const r=REDEEMS[code];
+  if(!r){
+    let dbg='';
+    try{
+      for(let i=0;i<raw.length&&i<40;i++){
+        const c=raw.charCodeAt(i);
+        if(c>126||c<32)dbg+='U+'+c.toString(16).toUpperCase().padStart(4,'0')+' ';
+      }
+    }catch(_){}
+    seceLog('redeem','无效尝试');
+    if(rdlFail()){
+      seceLog('lock',rdlRemain()+'s');
+      toast('⏳ 连续失败过多，已临时锁定 '+rdlRemain()+' 秒（累犯将升级为 5 分钟）',true);
+    }else{
+      toast(dbg
+        ?('❌ 兑换码无效（检测到特殊字符：'+dbg.trim()+'）请手动输入')
+        :'❌ 兑换码无效');
+    }
+    vib([50,50,50]);return;
+  }
+  rdlClear();
+  const gained=r.run();
+  snapshotSave('兑换码');
+  seceLog('redeem',code);
+  /* ★ V11.21 F9：兑换历史持久记录（跨会话可查） */
+  try{
+    if(!Array.isArray(S.redemLog))S.redemLog=[];
+    S.redemLog=S.redemLog.filter(e=>e&&e.c!==code);
+    S.redemLog.push({c:code,n:gained,t:new Date().toLocaleString('zh-CN')});
+    if(S.redemLog.length>12)S.redemLog=S.redemLog.slice(-12);
+    save();
+  }catch(e){}
+  unlockAch('redeem');
+  if(S.endings.length>=1)unlockAch('end1');
+  if(r.w===2&&S.w2)unlockAch2('w2start');
+  if(S.endings2.length>=1)unlockAch2('w2end1');
+  if(r.w===3&&S.w3)unlockAch3('w3start');
+  if(S.endings3.length>=1)unlockAch3('w3end1');
+  toast(r.msg(gained));
+  if(gained>0)vib([30,60,30,60,90]);
+  E.redeemIn.value='';
+  refreshTitle();
+  if(gained>0&&newUnlocks.length){
+    buildGallery(r.w);showScreen('gallery');
+  }
+}
+
+/* ═══════════ 立绘管理事件（S5 解码校验 · 逐条隔离） ═══════════ */
+function B(el,fn){
+  try{
+    const t=(typeof el==='string')?document.getElementById(el):el;
+    if(!t){try{seceLog('bind','缺元素:'+(typeof el==='string'?el:'?'));}catch(_){}return;}
+    t.onclick=fn;
+  }catch(e){
+    try{seceLog('bind',(typeof el==='string'?el:'?')+':'+String(e&&e.message||e).slice(0,30));}catch(_){}
+  }
+}
+B('btnArtArchive',()=>attemptArchive(true));
+B('btnArtPick',()=>{const f=document.getElementById('artFile');if(f)f.click();});
+try{
+document.getElementById('artFile').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0];
+  e.target.value='';
+  if(!f)return;
+  /* ★ V11.14 加固：本机上传仅位图白名单（拒绝 image/svg+xml 等矢量/脚本载体） */
+  if(!/^image\/(png|jpeg|webp|gif)$/i.test(f.type)){toast('请选择 PNG / JPG / WebP / GIF 图片');return;}
+  blobToDataURL(f,640).then(b64=>{
+    if(!b64){toast('图片读取失败');return;}
+    if(b64.length>ART_MAX_B64){toast('图片过大，请换一张或压缩后重试');return;}
+    const st=userSetArt(b64);
+    if(st==='ok'){
+      requestPersist();
+      applyArt();renderArtStatus();
+      toast('🖼️ 立绘已更换并三层保险保存 ✓');
+      vib([30,60,30]);
+    }else if(st==='quota')toast('保存失败：本机存储空间不足');
+    else toast('保存失败：本机存储不可用');
+  }).catch(()=>toast('图片读取失败'));
+});
+}catch(e){try{seceLog('bind','artFile:'+String(e&&e.message||e).slice(0,30));}catch(_){}}
+B('btnArtReset',()=>{
+  if(!getArt()){toast('当前已是默认立绘');return;}
+  userSetArt('');applyArt();renderArtStatus();
+  toast('已恢复默认立绘（将从源链重新归档）');
+  if(window.__artKick)setTimeout(window.__artKick,200);
+});
+B('btnArtCheck',async()=>{
+  const btn=document.getElementById('btnArtCheck');
+  if(btn)btn.disabled=true;
+  toast('🧪 正在体检立绘三层保险…');
+  const l0=getArt();
+  const rows=[];
+  rows.push('L0 本地缓存：'+(l0?('✅ '+fmtArtSize(Math.round(l0.length*.75))):'— 空'));
+  let l1v='';
+  try{l1v=await idbGet();}catch(e){l1v=null;}
+  rows.push('L1 IndexedDB：'+(l1v===null?'❌ 不可用':(l1v?'✅ 已备份':'— 空')));
+  let l2v='';
+  try{l2v=await cacheGet();}catch(e){l2v=null;}
+  rows.push('L2 Cache API：'+(l2v===null?'❌ 不可用':(l2v?'✅ 已备份':'— 空')));
+  if(l0){
+    const dec=await verifyArtDataUrl(l0);
+    rows.push('🔍 完整性：'+(dec?'✅ 图像可解码':'❌ 数据损坏'));
+    if(dec){
+      const need=[];
+      if(l1v!==l0)need.push('L1');
+      if(l2v!==l0)need.push('L2');
+      if(need.length){
+        chainOp(async()=>{
+          if(need.includes('L1'))await idbPut(l0).catch(()=>{});
+          if(need.includes('L2'))await cachePut(l0).catch(()=>{});
+        });
+        rows.push('🛠 镜像：已自动修复 '+need.join(' / '));
+      }else{
+        rows.push('🛠 镜像：三层一致 ✅');
+      }
+    }else{
+      rows.push('🛠 建议：重新归档，或「从本机选择图片」替换');
+    }
+  }else{
+    rows.push('🔍 完整性：—（无本地缓存）');
+  }
+  let per='— 不支持';
+  try{
+    if(navigator.storage&&navigator.storage.persisted){
+      per=(await navigator.storage.persisted())?'✅ 已持久化':'⚠️ 未持久化';
+    }
+  }catch(e){}
+  rows.push('💾 持久化：'+per);
+  rows.push('🎯 首选源：源 '+(getGoodSrc()+1)+' / '+ART_URLS.length);
+  setLines(E.artStatus,rows);
+  toast('🧪 体检完成，详情见上方状态栏');
+  if(btn)btn.disabled=false;
+  vib(10);
+});
+B('btnArtExport',async()=>{
+  let cur=getArt();
+  if(!cur){
+    await attemptArchive(false);
+    cur=getArt();
+  }
+  if(cur){
+    if(cur.length>ART_MAX_B64){toast('立绘码过大，无法导出');return;}
+    E.artOut.value=cur;toast('立绘码已生成 ✓');
+  }
+  else toast('暂无可导出的缓存，请先归档或选择本地图片');
+});
+B('btnArtCopy',()=>{
+  const v=E.artOut.value;
+  if(!v){toast('请先生成立绘码');return;}
+  copyText(v);
+});
+B('btnArtImport',async()=>{
+  const v=(E.artIn.value||'').trim();
+  if(!v){toast('请先粘贴立绘码');return;}
+  if(v.length>IMPORT_MAX){seceLog('oversize','art');toast('立绘码过长');return;}
+  if(/^data:image\//i.test(v)){
+    if(v.length>ART_MAX_B64){toast('立绘码过大');return;}
+    const dec=await verifyArtDataUrl(v);
+    if(!dec){toast('立绘码无效（图像无法解码）');return;}
+    const st=userSetArt(v);
+    if(st==='ok'){requestPersist();applyArt();renderArtStatus();toast('立绘已导入（三层保险）✓');E.artIn.value='';}
+    else if(st==='quota')toast('保存失败：本机存储空间不足');
+    else toast('保存失败：本机存储不可用');
+  }else if(/^https?:\/\//i.test(v)){
+    toast('正在从链接获取立绘…');
+    const b64=await archiveFromURL(v);
+    if(b64&&b64.length<=ART_MAX_B64){
+      const dec=await verifyArtDataUrl(b64);
+      if(!dec){toast('获取失败（图像无法解码）');return;}
+      const st=userSetArt(b64);
+      if(st==='ok'){requestPersist();applyArt();renderArtStatus();toast('立绘已归档（三层保险）✓');E.artIn.value='';}
+      else if(st==='quota')toast('保存失败：本机存储空间不足');
+      else toast('保存失败：本机存储不可用');
+    }else toast('获取失败（可能不支持跨域），请下载图片后用「从本机选择」');
+  }else toast('立绘码无效');
+});
+
+/* ═══════════ 标题页状态（三周目链） ═══════════ */
+function refreshTitle(){
+  const r=R();
+  const started=(S.cnt&&S.cnt.runs>0)||!!S.name;
+  /* ★ V11.20 F6：标题屏总达成率概览（结局+成就+回忆，跨三周目合并） */
+  try{
+    if(E.titleProg){
+      const eD=(S.endings.length+(S.trueGot?1:0))
+        +(S.endings2.length+(S.trueGot2?1:0))
+        +(S.endings3.length+(S.trueGot3?1:0));
+      const eT=ALL1.length+ALL2.length+ALL3.length;
+      const aD=S.ach.length+S.ach2.length+S.ach3.length;
+      const aT=ACHS.length+ACHS2.length+ACHS3.length;
+      const alD=((S.w1&&S.w1.album)||[]).filter(x=>x?1:0).length
+        +((S.w2&&S.w2.album)||[]).filter(x=>x?1:0).length
+        +((S.w3&&S.w3.album)||[]).filter(x=>x?1:0).length;
+      const alT=ALB1.length+ALB2.length+ALB3.length;
+      const pct=Math.round((eD/Math.max(eT,1)*.5+aD/Math.max(aT,1)*.3+alD/Math.max(alT,1)*.2)*100);
+      E.titleProg.textContent='🏆 总达成率 '+pct+'% · 结局 '+eD+'/'+eT+' · 成就 '+aD+'/'+aT+' · 回忆 '+alD+'/'+alT;
+    }
+  }catch(e){}
+  const canContinue=r.ch>1||r.finished||r.commit||(r.album.some(x=>x)&&started);
+  $('#btnContinue').disabled=!canContinue;
+  $('#btnContinue').textContent=r.finished?'🔁 开启新的一周目':'▶ 继续攻略';
+  const bt=$('#btnTrue');
+  const bw=$('#btnWk');
+  bw.classList.remove('hint-pulse');
+  if(S.wk===1){
+    const done=S.endings.length>=ENDINGS.length||S.trueGot;
+    bt.disabled=!done;
+    bt.textContent=done?'🌟 大结局 · 一整年的答案':'🌟 大结局（已解锁 '+S.endings.length+' / '+ENDINGS.length+' 🔒）';
+    const unlocked=!!(S.w1.finished||S.trueGot);
+    bw.textContent=unlocked?'🌊 进入第二周目 · 高中篇':'🌊 第二周目 · 高中篇（🔒 通关一周目解锁）';
+    bw.classList.toggle('hint-pulse',!!(unlocked&&!S.w2));
+  }else if(S.wk===2){
+    const done=S.endings2.length>=ENDINGS2.length||S.trueGot2;
+    bt.disabled=!done;
+    bt.textContent=done?'🌊 大结局 · 一生的答案':'🌊 大结局（已解锁 '+S.endings2.length+' / '+ENDINGS2.length+' 🔒）';
+    const unlocked=!!((S.w2&&S.w2.finished)||S.trueGot2);
+    bw.textContent=unlocked?'🏠 进入终章篇 · 余生启程':'🏠 终章篇 · 余生启程（🔒 通关高中篇解锁）';
+    bw.classList.toggle('hint-pulse',!!(unlocked&&!S.w3));
+  }else{
+    const done=S.endings3.length>=ENDINGS3.length||S.trueGot3;
+    bt.disabled=!done;
+    bt.textContent=done?'💒 大结局 · 一生的答案·余生':'💒 大结局（已解锁 '+S.endings3.length+' / '+ENDINGS3.length+' 🔒）';
+    bw.textContent='💗 返回第一周目 · 攻略篇';
+  }
+  E.titleTag.textContent=S.wk===3
+    ?'🏠 终章篇 · 余生启程 · 6 章 9 结局'
+    :S.wk===2
+    ?'🌊 高中篇 · 异地的我们 · 8 章 10 结局'
+    :'✏️ 名字 · 💘 wjy · 🗡️ 嘴硬一整年';
+}
+
+/* ═══════════ 周目切换（三周目循环 · 波浪转场） ═══════════ */
+let wkWaveOn=false;
+function doSwitchPlaythrough(to){
+  if(to===3){
+    if(!S.w3)S.w3=mkRun(6,FK3);
+    S.wk=3;
+    unlockAch3('w3start');
+    save();
+    toast('🏠 欢迎来到终章篇 · 余生启程');
+  }else if(to===2){
+    if(!S.w2)S.w2=mkRun(8,FK2);
+    S.wk=2;
+    unlockAch2('w2start');
+    save();
+    toast('🌊 欢迎来到第二周目 · 高中篇「异地的我们」');
+  }else{
+    S.wk=1;save();
+    toast('💗 回到第一周目 · 攻略篇');
+  }
+  snapshotSave('切换周目');
+  galTab=to;albTab=to;
+  runLog=[];
+  refreshTitle();updateStats();
+}
+B('btnWk',()=>{
+  if(wkWaveOn)return;
+  if(S.wk===1&&!(S.w1.finished||S.trueGot)){
+    toast('🔒 通关第一周目（任意结局）后解锁高中篇');
+    vib([50,50,50]);return;
+  }
+  if(S.wk===2&&!((S.w2&&S.w2.finished)||S.trueGot2)){
+    toast('🔒 通关高中篇（任意结局）后解锁终章篇');
+    vib([50,50,50]);return;
+  }
+  const to=S.wk===1?2:S.wk===2?3:1;
+  const el=document.getElementById('wkWave');
+  if(reduced()||!el){doSwitchPlaythrough(to);return;}
+  wkWaveOn=true;
+  const map={2:['🌊','高中篇 · 异地的我们','to2'],3:['🏠','终章篇 · 余生启程','to3'],1:['💗','攻略篇 · 一整年','to1']};
+  const m=map[to];
+  el.querySelector('.wl-e').textContent=m[0];
+  el.querySelector('.wl-t').textContent=m[1];
+  el.classList.remove('to1','to2','to3');
+  el.classList.add(m[2]);
+  el.classList.add('on');
+  const my=session;
+  setTimeout(()=>{doSwitchPlaythrough(to);},480);
+  setTimeout(()=>{
+    if(my===session){el.classList.remove('on','to1','to2','to3');}
+    wkWaveOn=false;
+  },1250);
+});
+
+/* ═══════════ 事件绑定（逐条隔离） ═══════════ */
+B('btnStart',()=>{E.nameIn.value=S.name||'';nameForResume=false;showScreen('name');});
+B('btnNameOk',()=>{
+  /* ★ V11.18 修复C3：屏幕守卫防双击——首次点击已同步切屏，重复事件直接忽略
+     （否则 resetRun 重复计数，cnt.runs 虚增导致成就「再来一年」误解锁） */
+  const _scrName=document.getElementById('scr-name');
+  if(!_scrName||!_scrName.classList.contains('active'))return;
+  const v=sanitizeName(E.nameIn.value);
+  S.name=v||'我';
+  unlockAch('first');
+  if(nameForResume){
+    nameForResume=false;
+    if(R().commit){
+      save();toast('好的，'+S.name+'。接着继续 ▶');
+      resumeAfterCommit();return;
+    }
+    if(!R().finished&&R().ch>1){
+      save();toast('好的，'+S.name+'。接着继续 ▶');
+      startChapter(Math.min(R().ch||1,CW().length));return;
+    }
+  }
+  resetRun();
+  toast('好的，'+S.name+'。攻略开始 ✨');
+  startChapter(1);
+});
+B('btnNameBack',()=>{nameForResume=false;refreshTitle();showScreen('title');});
+try{
+  E.nameIn.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.stopPropagation();e.preventDefault();$('#btnNameOk').click();}
+  });
+  /* ★ S13：名字实时过滤（输入时即剥离控制符/Zalgo；截断与 trim 在确认时执行） */
+  E.nameIn.addEventListener('input',()=>{
+    const c=E.nameIn.value.replace(/[\u0000-\u001F\u007F\u0300-\u036F\u200B-\u200D\uFEFF\u00AD\u2060]/g,'');
+    if(c!==E.nameIn.value)E.nameIn.value=c;
+  });
+  E.redeemIn.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.stopPropagation();e.preventDefault();redeem();}
+  });
+}catch(e){try{seceLog('bind','listeners:'+String(e&&e.message||e).slice(0,40));}catch(_){}}
+B('btnContinue',()=>{
+  if(!S.name){E.nameIn.value='';nameForResume=true;showScreen('name');return;}
+  if(R().commit){toast('接着上次的进度继续 ▶');resumeAfterCommit();return;}
+  if(R().finished){
+    toast(S.wk===3?'重读终章篇 ✨':S.wk===2?'重读高中篇 ✨':'上一局已通关，开启新的一周目 ✨');
+    resetRun();startChapter(1);return;
+  }
+  startChapter(Math.min(R().ch||1,CW().length));
+});
+B('btnTrue',()=>startTrue());
+B('btnGallery',()=>{buildGallery(S.wk);showScreen('gallery');});
+B('btnAlbum',()=>{buildAlbum(S.wk);showScreen('album');});
+B('btnAch',()=>{buildAch();showScreen('ach');});
+B('btnAchTo2',()=>{buildAch2();showScreen('ach2');});
+B('btnAch2To1',()=>{buildAch();showScreen('ach');});
+B('btnAch2To3',()=>{buildAch3();showScreen('ach3');});
+B('btnAch3To2',()=>{buildAch2();showScreen('ach2');});
+B('btnAchTitle',()=>{refreshTitle();showScreen('title');});
+B('btnAch2Title',()=>{refreshTitle();showScreen('title');});
+B('btnAch3Title',()=>{refreshTitle();showScreen('title');});
+B(E.galTab1,()=>buildGallery(1));
+B(E.galTab2,()=>buildGallery(2));
+B(E.galTab3,()=>buildGallery(3));
+B(E.albTab1,()=>buildAlbum(1));
+B(E.albTab2,()=>buildAlbum(2));
+B(E.albTab3,()=>buildAlbum(3));
+B('btnSaveOpen',()=>{E.saveOut.value='';E.saveIn.value='';renderSaveGuard();showScreen('save');});
+B('btnSaveQuick',()=>{E.saveOut.value='';E.saveIn.value='';renderSaveGuard();showScreen('save');});
+B('btnSaveClose',()=>{refreshTitle();showScreen('title');});
+B('btnHome',()=>{save();refreshTitle();showScreen('title');});
+B('btnBag',()=>toast(S.wk===3
+  ?'🏠 新家里：一盒旧车票、一本贴满合照的相册、一个空了的丝绒盒子，和一枚戴在手上的戒指。'
+  :S.wk===2
+  ?'🌊 行李箱里：一沓车票、一个铁盒、四百多通视频的聊天记录，和一把放在楼下的伞。'
