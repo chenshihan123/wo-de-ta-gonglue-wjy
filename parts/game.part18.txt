@@ -1,0 +1,328 @@
+ :'🎒 书包里：一支笔、半块橡皮、一封没拆开的信，和一本记仇的小账本。'));
+B('btnSettings',()=>{renderSettings();showScreen('set');});
+B('btnSetClose',()=>{refreshTitle();showScreen('title');});
+B('btnRedeem',()=>redeem());
+B('btnRetry',()=>{if(!document.getElementById('scr-ending').classList.contains('active'))return;resetRun();startChapter(1);});
+B('btnEGal',()=>{buildGallery(galTab);showScreen('gallery');});
+B('btnEAlb',()=>{buildAlbum(albTab);showScreen('album');});
+B('btnESave',()=>{E.saveOut.value='';E.saveIn.value='';renderSaveGuard();showScreen('save');});
+B('btnETitle',()=>{refreshTitle();showScreen('title');});
+B('btnGalTitle',()=>{refreshTitle();showScreen('title');});
+B('btnAlbTitle',()=>{refreshTitle();showScreen('title');});
+B('btnExport',async()=>{
+  const c=await exportCode();
+  if(!c){toast('存档码生成失败');return;}
+  E.saveOut.value=c;
+  toast('📤 存档码已生成（进度 · 双校验和 · 含代数）✓ 换浏览器推荐用下方「全量迁移码」');
+});
+B('btnExportAll',async()=>{
+  const art=getArt()||'';
+  if(art.length>2600000){
+    toast('🧳 立绘过大（'+fmtArtSize(Math.round(art.length*.75))+'），无法与进度合并——请分别导出「存档码」+「立绘码」',true);
+    return;
+  }
+  const c=await exportAllCode();
+  if(!c){toast('迁移码生成失败');return;}
+  E.saveOut.value=c;
+  toast('🧳 全量迁移码已生成（进度+立绘+设置'+(art?'':'，暂无本地立绘')+'）✓ 新浏览器导入即可完整还原');
+  vib([20,50,20]);
+});
+B('btnCopy',async()=>{
+  let v=E.saveOut.value;
+  if(!v){v=await exportCode();E.saveOut.value=v;}
+  if(!v){toast('存档码生成失败');return;}
+  copyText(v,'📋 存档码已复制！换设备 / 换浏览器时导入即可继续 ❤');
+});
+B('btnImport',async()=>{
+  const v=E.saveIn.value;
+  if(!v.trim()){toast('请先粘贴存档码');return;}
+  /* ★ S12：入口体积门禁（友好提示） */
+  if(v.length>9437184){
+    seceLog('oversize','入口');
+    toast('❌ 存档码过长（疑似无效内容），导入已中止');
+    return;
+  }
+  const pc=await precheckCode(v);
+  if(!pc.ok){
+    seceLog('import','校验拒绝');
+    toast('存档码无效（内容不完整或校验不符），导入已中止（当前进度未受影响）');
+    return;
+  }
+  storePreImport();
+  snapshotSave('导入前备份');
+  if(importCode(pc.str)){
+    seceLog('import','导入成功');
+    /* ★ V11.12 修复H1：旧版码（无校验和）导入成功后明确提示，建议立即重新导出 */
+    if(IMPORT_UNSIGNED){
+      IMPORT_UNSIGNED=false;
+      toast('✅ 导入成功（旧版存档码·无校验和）— 建议立即导出新存档码以获得完整性保护',true);
+    }else{
+      toast('导入成功，欢迎回来 ❤（双层校验通过 · 导入前进度已双备份）',true);
+    }
+    snapshotSave('导入完成');
+    if(pc.art){
+      const dec=await verifyArtDataUrl(pc.art);
+      if(dec){
+        userSetArt(pc.art);applyArt();renderArtStatus();
+        toast('🖼️ 立绘已随迁移码恢复 ✓');
+      }else{
+        toast('⚠️ 迁移码内立绘校验失败，已跳过立绘恢复');
+      }
+    }
+    if(IMPORTED_LEGACY_MID){
+      IMPORTED_LEGACY_MID=false;
+      toast('📥 该存档来自旧版本：本周目无法触发专属结局（🔖），通关后开新周目即可体验');
+    }
+    galTab=S.wk;albTab=S.wk;
+    retroAchs();retroAchs2();retroAchs3();
+    refreshTitle();showScreen('title');
+  }
+  else{
+    seceLog('import','解析拒绝');
+    toast('存档码无效（内容不完整或校验不符），导入已中止（当前进度未受影响）');
+  }
+});
+B('btnSnapshot',()=>{
+  snapshotSave('手动');
+  renderSaveGuard();
+  toast('📸 快照已保存（含镜像）✓');
+  vib(12);
+});
+B('btnRestoreSnap',async()=>{
+  let raw=null,used='';
+  for(let i=0;i<BAK_KEYS.length;i++){
+    let r=null;
+    try{r=localStorage.getItem(BAK_KEYS[i]);}catch(e){}
+    /* ★ V11.13 加固M5：手动恢复同样先验快照校验和 */
+    if(parseSave(r)&&bakckOk(r,i)){raw=r;used='快照 S'+(i+1);break;}
+  }
+  if(!raw){
+    const pre=await sIdbGet('preimport').catch(()=> '');
+    if(parseSave(pre)){raw=pre;used='导入前保护槽';}
+  }
+  if(!raw){toast('没有可用的快照');return;}
+  let cur='';try{cur=localStorage.getItem(KEY)||'';}catch(e){}
+  if(raw===cur){toast('快照与当前进度一致，无需恢复');return;}
+  snapshotSave('恢复前备份');
+  try{localStorage.setItem(KEY,raw);}catch(e){toast('恢复失败：本机存储空间不足');return;}
+  writeSig(raw);
+  writeSig2(raw);
+  /* ★ V11.12 修复H3：直写主档后同步写入指纹，避免后续 save() 误判跨窗冲突 */
+  LAST_WROTE_RAW=raw;
+  seceLog('heal','手动恢复'+used);
+  const o=parseSave(raw);
+  if(o){
+    S=o;
+    migrateSaveShape();migrate();
+    galTab=S.wk;albTab=S.wk;
+    applyTheme();applySettings();setAuto(S.set.auto);
+    retroAchs();retroAchs2();retroAchs3();
+    mirrorSaveSoon();
+    runLog=[];
+    refreshTitle();updateStats();
+    toast('🛡️ 已从'+used+'恢复 ✓（恢复前进度仍在快照链中）',true);
+    renderSaveGuard();
+    showScreen('title');
+  }
+});
+B('btnRollback',e=>{
+  e.stopPropagation();
+  rollbackChapter();
+});
+/* ★ V11.21 修复 B5：B('btnJump') 原被 V11.18 注入脚本误插进 btnRollback 回调体——
+   导致跳章按钮只有在点过一次回溯后才被绑定；现移至绑定区顶层 */
+B('btnJump',()=>openJump());
+B('btnLog',e=>{e.stopPropagation();openLog();});
+B('btnLogClose',e=>{e.stopPropagation();closeLog();});
+B('btnLogExport',e=>{e.stopPropagation();exportLog();});
+try{E.logModal.addEventListener('click',e=>{if(e.target===E.logModal)closeLog();});}
+catch(e){try{seceLog('bind','logModal');}catch(_){}}
+B('btnAuto',e=>{
+  e.stopPropagation();
+  setAuto(!S.set.auto);
+  vib(12);
+});
+
+/* ═══════════ 生命周期防护 ═══════════ */
+window.addEventListener('pagehide',()=>{try{mirrorSaveNow();}catch(e){}});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){
+    try{mirrorSaveNow();}catch(e){}
+    clearAuto();
+  }else{
+    if(S&&S.set&&S.set.auto&&phase==='wait'&&!logOpen)maybeAuto();
+  }
+});
+window.addEventListener('beforeunload',e=>{
+  if(phase==='typing'||phase==='wait'||phase==='choice'){
+    e.preventDefault();
+    e.returnValue='';
+  }
+});
+/* ★ S3 跨标签页守卫 + S8 日志 */
+window.addEventListener('storage',e=>{
+  if(e.key!==KEY||!e.newValue)return;
+  const sig=readSig();
+  if(sig&&wfy(e.newValue)!==sig){
+    seceLog('xatab','他窗改写被拦截');
+    toast('🛡️ 检测到其他窗口修改了本机存档（校验不符），已保护当前进度——建议只保留一个游戏窗口',true);
+  }
+});
+
+/* ═══════════ 启动（try/catch 兜底，异常可见） ═══════════ */
+function applyLoadedState(){
+  migrateSaveShape();migrate();
+  galTab=S.wk;albTab=S.wk;
+  applyTheme();applySettings();setAuto(S.set.auto);
+  retroAchs();retroAchs2();retroAchs3();
+  updateStats();refreshTitle();
+  save();
+}
+try{
+  if(BOOT.from==='tainted'){
+    toast('🛡️ 主存档完整性校验不符（可能被外部修改）且无可用快照——已按原样加载保护进度；建议立即「导出存档码」备份',true);
+  }else if(BOOT.from&&BOOT.from!=='main'){
+    toast('🛡️ 主存档缺失/损坏，已从'+BOOT.from.toUpperCase()+' 快照恢复 ✓',true);
+  }
+  migrateSaveShape();
+  migrate();
+  galTab=S.wk;albTab=S.wk;
+  applyTheme();
+  applyArt();
+  bootArt();
+  applySettings();
+  setAuto(S.set.auto);
+  retroAchs();retroAchs2();retroAchs3();
+  if(LEGACY_MID)toast('📥 旧版进度已升级：本周目无法触发专属结局（🔖），通关后开新周目即可体验');
+  E.endCount.textContent=ENDINGS.length;
+  E.endCount2.textContent=ENDINGS2.length;
+  E.endCount3.textContent=ENDINGS3.length;
+  updateStats();refreshTitle();
+  save();
+}catch(e){
+  try{console.error(e);}catch(_){}
+  try{toast('⚠️ 启动异常：'+(e&&e.message||e)+'（请截图反馈）',true);}catch(_){}
+}
+if(BOOT.from===null){
+  bootRecoverFromIdb().then(rec=>{
+    if(!rec)return;
+    try{
+      S=rec;
+      applyLoadedState();
+      snapshotSave('镜像恢复');
+      mirrorSaveSoon();
+      seceLog('heal','镜像恢复');
+      toast('🛡️ 本机存档已丢失，成功从镜像存储恢复（最新副本）✓',true);
+    }catch(e){try{console.error(e);}catch(_){}}
+  });
+}else if(BOOT.from&&BOOT.from!=='main'){
+  let rescueSettled=false;
+  snapMainGuard=true;
+  const settle=()=>{
+    if(rescueSettled)return;
+    rescueSettled=true;
+    snapMainGuard=false;
+    mirrorSaveSoon();
+  };
+  bootRecoverFromIdb().then(rec=>{
+    try{
+      if(rec&&(rec.g||0)>BOOT_G){
+        S=rec;
+        applyLoadedState();
+        seceLog('heal','镜像更新');
+        toast('🛡️ 镜像中发现更新的进度，已自动恢复到最新 ✓',true);
+      }
+    }catch(e){try{console.error(e);}catch(_){}}
+    settle();
+  }).catch(()=>settle());
+  setTimeout(()=>{if(!rescueSettled)settle();},8000);
+}
+/* ★ V11.12 修复H2：tainted 启动警示 + 用户任意点击确认后恢复主档写入 */
+if(TAINTED_BOOT){
+  setTimeout(()=>{try{toast('🛡️ 主存档校验不符（疑似被改动）：进度暂由镜像保护、未重新盖章。请先导出存档码备份；确认继续游玩后写入将自动恢复',true);}catch(e){}},600);
+}
+try{
+  document.addEventListener('click',function tbAck(){
+    if(!TAINTED_BOOT)return;
+    TAINTED_BOOT=false;
+    document.removeEventListener('click',tbAck,true);
+    seceLog('heal','tainted·用户确认·恢复写入');
+  },true);
+}catch(e){}
+mirrorSaveSoon();
+
+/* ═══════════ 运行时存档看门狗（S1 门禁 + S7 深度审计 + E1 快照链巡检） ═══════════ */
+setInterval(()=>{
+  try{
+    const started=(S.cnt&&S.cnt.runs>0)||!!S.name;
+    if(!started)return;
+    let raw=null;
+    try{raw=localStorage.getItem(KEY);}catch(e){raw='';}
+    if(raw!==null&&verifySave(raw)){
+      for(let si=0;si<BAK_KEYS.length;si++){
+        let sv='';
+        try{sv=localStorage.getItem(BAK_KEYS[si])||'';}catch(e){}
+        /* ★ V11.13 加固M5：损坏或校验不符的快照槽用健康主档重建，并同步校验和 */
+        if(sv&&(!parseSave(sv)||!bakckOk(sv,si))){
+          try{localStorage.setItem(BAK_KEYS[si],raw);}catch(e){}
+          const cks=bakckRead();
+          cks[si]=wfy(raw||'');
+          bakckWrite(cks);
+          seceLog('heal','快照S'+(si+1)+'重建');
+        }
+      }
+      (async()=>{
+        try{
+          const s2=readSig2();
+          if(!s2)return;
+          const cur2=localStorage.getItem(KEY)||'';
+          const h=await sha256hex(cur2);
+          if(h&&h!==s2&&Date.now()-deepWarnT>30000){
+            deepWarnT=Date.now();
+            seceLog('tamper2','SHA-256 不符，重盖双印');
+            save();
+            toast('🛡️ 深度校验发现存档异常（SHA-256 不符），已重新盖章修复 ✓',true);
+          }
+        }catch(e){}
+      })();
+      return;
+    }
+    save();
+    let ok=false;
+    try{ok=!!verifySave(localStorage.getItem(KEY));}catch(e){}
+    if(ok){
+      seceLog('heal','看门狗重写');
+      toast('🛡️ 检测到主存档异常，已自动重写修复 ✓',true);
+      mirrorSaveSoon();
+      return;
+    }
+    for(let i=0;i<BAK_KEYS.length;i++){
+      let r2=null;
+      try{r2=localStorage.getItem(BAK_KEYS[i]);}catch(e){}
+      const o2=parseSave(r2);
+      if(o2&&(o2.g||0)>(S.g||0)){
+        try{localStorage.setItem(KEY,r2);}catch(e){}
+        writeSig(r2||'');
+        writeSig2(r2||'');
+        seceLog('heal','看门狗·快照S'+(i+1));
+        toast('🛡️ 检测到主存档损坏，已自动从快照修复 ✓',true);
+        mirrorSaveSoon();
+        return;
+      }
+    }
+    bootRecoverFromIdb().then(rec=>{
+      if(rec&&(rec.g||0)>(S.g||0)){
+        const inGame=(phase==='typing'||phase==='wait'||phase==='choice');
+        S=rec;
+        applyLoadedState();
+        seceLog('heal','看门狗·镜像');
+        toast(inGame
+          ?'🛡️ 检测到主存档损坏，已从镜像修复——当前页面显示滞后，建议刷新 ✓'
+          :'🛡️ 检测到主存档损坏，已自动从镜像修复 ✓',true);
+      }
+    });
+  }catch(e){}
+},120000);
+</script>
+</body>
+</html>
