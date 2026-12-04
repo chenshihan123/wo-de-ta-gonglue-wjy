@@ -1,0 +1,427 @@
+就去领。'},
+{id:5,icon:'⏳',name:'各自充电',desc:'同居的磨合比想象中费力。你们决定各自冷静一阵——爱情需要空间，但空间别太远。'},
+{id:6,icon:'🚪',name:'独立的第一课',desc:'搬家第一年你们吵了三次架，学会了三件事：道歉不丢人，倾听很值钱，爱是动词。'},
+{id:7,icon:'🧦',name:'细水长流',desc:'没有轰轰烈烈，只有牙膏、垃圾袋和一盏为你留的灯。别人说的七年之痒？你们连痒的空隙都没有。'},
+{id:8,icon:'💫',name:'迟到的惊喜',special:1,desc:'你早就发现了那个盒子，也等到了他亲口问出的那一刻——「其实我等了你三个月。」他说，「值得。」'},
+{id:9,icon:'🌙',name:'黑板上的两个名字',special:1,desc:'母校黑板上的粉笔字早就被擦掉了。但你们的名字，写进了彼此往后所有的人生名单里。'}];
+const TRUE_END3={id:199,icon:'💒',name:'一生的答案·余生',desc:'从一只笔袋，到一枚戒指，再到将来同一本户口本的约定。物语的最后一页写着：未完待续——因为余生，每天都在续写。'};
+const ALL3=[...ENDINGS3,TRUE_END3];
+const VALID_END3_IDS=ENDINGS3.map(e=>e.id);
+const SPECIAL3_IDS=[8,9];
+const CHEER3=[1,3,4,8,9,199];
+const IC_CHEER3=[1,3,4,8,9,199];
+const IC_FALL3=[5,6];
+
+const ACHS=[
+{id:'first',icon:'🌸',name:'初见',desc:'第一次按下「开始攻略」，故事从此开始。'},
+{id:'end1',icon:'🎉',name:'第一份答案',desc:'解锁你的第一个结局。'},
+{id:'runs2',icon:'🔁',name:'再来一年',desc:'开启新的一周目，重走一遍这一年。'},
+{id:'love10',icon:'💗',name:'心动的证据',desc:'单局好感 ≥ 12。'},
+{id:'poison8',icon:'🗡️',name:'毒舌担当',desc:'单局毒舌 ≥ 12。'},
+{id:'hate0',icon:'🕊️',name:'相安无事',desc:'通关一局，全程没有积攒仇恨。'},
+{id:'hate6',icon:'📓',name:'记仇小本本',desc:'单局仇恨 ≥ 8（他真的会记账）。'},
+{id:'savage0',icon:'🥹',name:'嘴下留情',desc:'通关一局，一次都没有怼过他。'},
+{id:'bal',icon:'⚖️',name:'五边形战士',desc:'单局五项属性全部 ≥ 5。'},
+{id:'ex3',icon:'🔖',name:'三段专属回忆',desc:'集齐 3 个章节专属结局（🧽 🏮 🌸）。'},
+{id:'all',icon:'👑',name:'全结局收集者',desc:'集齐攻略篇全部 '+ENDINGS.length+' 个结局。'},
+{id:'true',icon:'💌',name:'一整年的答案',desc:'达成攻略篇大结局。'},
+{id:'redeem',icon:'🎟️',name:'神秘力量',desc:'使用过兑换码。'}];
+const ACH_IDS=ACHS.map(a=>a.id);
+
+const ACHS2=[
+{id:'w2start',icon:'🎒',name:'初入高中',desc:'踏入了第二周目 · 高中篇。'},
+{id:'w2end1',icon:'🎉',name:'高中的第一个答案',desc:'解锁你的第一个高中篇结局。'},
+{id:'w2clear',icon:'🎓',name:'读完高中篇',desc:'通关一局高中篇（8 章）。'},
+{id:'w2love12',icon:'💗',name:'心动的距离',desc:'单局好感 ≥ 12——距离挡不住心动。'},
+{id:'w2tacit10',icon:'📖',name:'默契无间',desc:'单局默契 ≥ 10。'},
+{id:'w2hate0',icon:'🕊️',name:'一次别扭都没有',desc:'通关一局，全程没有积攒仇恨。'},
+{id:'w2nosav',icon:'🫶',name:'温柔以待',desc:'通关一局，一次都没有怼过他。'},
+{id:'w2ex3',icon:'🔖',name:'三段专属回忆',desc:'集齐 3 个高中篇专属结局（🎫 📞 ☔）。'},
+{id:'w2all',icon:'👑',name:'高中篇全收集',desc:'集齐高中篇全部 '+ENDINGS2.length+' 个结局。'},
+{id:'w2true',icon:'🌊',name:'一生的答案',desc:'达成高中篇大结局。'}];
+const ACH2_IDS=ACHS2.map(a=>a.id);
+
+const ACHS3=[
+{id:'w3start',icon:'🏠',name:'初入终章',desc:'踏入了第三周目 · 终章篇。'},
+{id:'w3end1',icon:'🎉',name:'终章的第一个答案',desc:'解锁你的第一个终章篇结局。'},
+{id:'w3clear',icon:'🎓',name:'读完终章篇',desc:'通关一局终章篇（6 章）。'},
+{id:'w3love10',icon:'💗',name:'余生的心跳',desc:'单局好感 ≥ 10——同居的日子，心动更密。'},
+{id:'w3tacit8',icon:'📖',name:'老夫老妻默契',desc:'单局默契 ≥ 8。'},
+{id:'w3hate0',icon:'🕊️',name:'七年零别扭',desc:'通关一局，全程没有积攒仇恨。'},
+{id:'w3ex2',icon:'🔖',name:'余生专属回忆',desc:'集齐 2 个终章篇专属结局（💫 🌙）。'},
+{id:'w3all',icon:'👑',name:'终章全收集',desc:'集齐终章篇全部 '+ENDINGS3.length+' 个结局。'},
+{id:'w3true',icon:'💒',name:'一生的答案·余生',desc:'达成终章篇大结局。'}];
+const ACH3_IDS=ACHS3.map(a=>a.id);
+
+const ALB1=[
+{m:'九月',t:'他捡起笔袋的那天，秋天刚刚开始。'},
+{m:'十月',t:'夕阳下的操场，橘子味的四百米。'},
+{m:'十一月',t:'半块橡皮，两张摊在一起的卷子。'},
+{m:'十二月',t:'停电的晚自习，一束光挤着两个人。'},
+{m:'一月',t:'零点的消息，跨过了整整一年。'},
+{m:'三月',t:'百日倒计时，纸条上写着同一座城市。'},
+{m:'四月',t:'樱花落进车窗，夹进英语书第 100 页。'},
+{m:'五月',t:'天台的风，和一句没说出口的谢谢。'},
+{m:'六月',t:'最后一节晚自习，灯亮得像白天。'},
+{m:'七月',t:'七夕的老操场，一封手写的信。'}];
+const ALB2=[
+{m:'九月',t:'南下站台的风，和一张没舍得用的回程票。'},
+{m:'十月',t:'出站口的人潮里，一眼就认出了他。'},
+{m:'十一月',t:'深夜十一点半，视频那头压低的声线。'},
+{m:'十二月',t:'两座城市的烟花，在同一个零点绽放。'},
+{m:'三月',t:'他抱着一伞的雨，站在你的楼下。'},
+{m:'五月',t:'摊开的地图上，两条路线通向同一个未来。'},
+{m:'六月',t:'一周年的包裹里，是三百多个日子的票根。'},
+{m:'七月',t:'行李箱还没放下，他先说了那句话。'}];
+const ALB3=[
+{m:'七月',t:'毕业典礼的拨穗，和提前租好的新房。'},
+{m:'八月',t:'六楼无电梯，白墙和我们的第一张合照。'},
+{m:'十月',t:'一盏为你留的灯，一碗温在锅里的汤。'},
+{m:'十二月',t:'书桌抽屉里的丝绒盒子，和几个月的失眠。'},
+{m:'三月',t:'回到旧教室，他在当年的后门口补全了告白。'},
+{m:'七月',t:'老操场的晚风里，戒指与「我愿意」。'}];
+
+const TRUE_STORY=[
+'集齐全部结局的瞬间，日历哗啦啦翻回了九月。',
+'「这一次，换我不留退路了。」——wjy',
+'六月九日，晴。风把毕业歌吹得很远、很远。',
+'他在校门口等你，手里拿着一只旧的笔袋。',
+'「我数过了，」他说，「这一年，你一共路过我 217 次，怼过我 43 次——我都记着呢。」',
+'「所以这一次——换我先问。」'];
+const TRUE_CHOICES=[
+{t:'点头。我听。',reply:'他深吸一口气，世界安静下来。'},
+{t:'先别问——这次让我先说',reply:'他愣了一下，然后笑了：「好。你说，我等。」'}];
+const TRUE_FINAL=[
+'他说：「我喜欢你。从九月那只笔袋，到七月的风，整整一年。」',
+'从九月到七月，这是一整年——',
+'关于「攻略 wjy」的物语，终于在今天，把「攻略」两个字，写成了「我们」。'];
+
+const TRUE2_STORY=[
+'行李箱的轮子上，还沾着一路的风尘。',
+'「这一年，」他说，「我们一共打了 417 通视频，见了 23 次。」',
+'「每次送你进站，我都多看一眼。就一眼——多看我怕走不动。」',
+'「所以今天，我想把『等一个假期』，改成『等一辈子』。」'];
+const TRUE2_CHOICES=[
+{t:'「那你问。」',reply:'他站得笔直，像初一升旗那天一样郑重。车站的广播在头顶响，他的声音比广播还清晰。'},
+{t:'「先等等——换我先说。」',reply:'他愣住，然后笑了：「好，你说。我们都等一年了，不差这一分钟。」'}];
+const TRUE2_FINAL=[
+'他说：「往后的每一站，不管多远——我们一起坐。」',
+'从站台的第一张车票，到今天的一生的答案，',
+'第二周目的物语，终于把「异地」两个字，写成了一个「家」。'];
+
+const TRUE3_STORY=[
+'戒指戴上后的第一个清晨，阳光落在新家的白墙上。',
+'「接下来去哪？」他问，一边煎蛋一边回头看你。',
+'「回学校啊。」你说，「用假期，回那间教室。」',
+'教室里，你们当年的座位空着。阳光落在课桌上，像七年前的样子。',
+'「其实那天，」他忽然说，「我在笔袋里塞了一张纸条。」',
+'「什么都没写。因为我怕写了，连朋友都做不成。」'];
+const TRUE3_CHOICES=[
+{t:'「现在补写。我等着。」',reply:'他借了讲台上的粉笔，在黑板上写下一行字——写了七年的一句话。'},
+{t:'「不用写了。我们本身就是答案。」',reply:'他笑着红了眼眶：「好。那就把答案，活成一辈子。」'}];
+const TRUE3_FINAL=[
+'黑板上那行字，据说被值日生永远留了下来。',
+'从九月的笔袋，到七月的戒指，',
+'「攻略 wjy」的物语迎来了终章——而真正的答案，从今天起，用余生作答。'];
+
+/* ═══════════ 成就系统（三周目） ═══════════ */
+function unlockAch(id){
+  if(S.ach.includes(id))return;
+  const a=ACHS.find(x=>x.id===id);if(!a)return;
+  S.ach.push(id);save();
+  toast('🏆 成就解锁：「'+a.name+'」',true);
+  vib([20,50,20,50,80]);
+}
+function unlockAch2(id){
+  if(S.ach2.includes(id))return;
+  const a=ACHS2.find(x=>x.id===id);if(!a)return;
+  S.ach2.push(id);save();
+  toast('🏆 成就解锁：「'+a.name+'」',true);
+  vib([20,50,20,50,80]);
+}
+function unlockAch3(id){
+  if(S.ach3.includes(id))return;
+  const a=ACHS3.find(x=>x.id===id);if(!a)return;
+  S.ach3.push(id);save();
+  toast('🏆 成就解锁：「'+a.name+'」',true);
+  vib([20,50,20,50,80]);
+}
+function unlockAchSilent(id){
+  if(S.ach.includes(id))return;
+  if(!ACHS.find(x=>x.id===id))return;
+  S.ach.push(id);
+}
+function unlockAch2Silent(id){
+  if(S.ach2.includes(id))return;
+  if(!ACHS2.find(x=>x.id===id))return;
+  S.ach2.push(id);
+}
+function unlockAch3Silent(id){
+  if(S.ach3.includes(id))return;
+  if(!ACHS3.find(x=>x.id===id))return;
+  S.ach3.push(id);
+}
+function checkRunAchs(){
+  const st=R().stats;
+  if(st.l>=12)unlockAch('love10');
+  if(st.p>=12)unlockAch('poison8');
+  if(st.h>=8)unlockAch('hate6');
+  if(st.h===0)unlockAch('hate0');
+  if(st.p===0)unlockAch('savage0');
+  if(st.l>=5&&st.t>=5&&st.f>=5&&st.p>=5&&st.h>=5)unlockAch('bal');
+}
+function checkRunAchs2(){
+  const st=R().stats;
+  if(st.l>=12)unlockAch2('w2love12');
+  if(st.t>=10)unlockAch2('w2tacit10');
+  if(st.h===0)unlockAch2('w2hate0');
+  if(st.p===0)unlockAch2('w2nosav');
+}
+function checkRunAchs3(){
+  const st=R().stats;
+  if(st.l>=10)unlockAch3('w3love10');
+  if(st.t>=8)unlockAch3('w3tacit8');
+  if(st.h===0)unlockAch3('w3hate0');
+}
+function checkGlobalAchs(){
+  if(S.endings.length>=ENDINGS.length)unlockAch('all');
+  if(S.trueGot)unlockAch('true');
+  if(SPECIAL_END_IDS.every(id=>S.endings.includes(id)))unlockAch('ex3');
+}
+function checkGlobalAchs2(){
+  if(S.endings2.length>=ENDINGS2.length)unlockAch2('w2all');
+  if(S.trueGot2)unlockAch2('w2true');
+  if(SPECIAL2_IDS.every(id=>S.endings2.includes(id)))unlockAch2('w2ex3');
+}
+function checkGlobalAchs3(){
+  if(S.endings3.length>=ENDINGS3.length)unlockAch3('w3all');
+  if(S.trueGot3)unlockAch3('w3true');
+  if(SPECIAL3_IDS.every(id=>S.endings3.includes(id)))unlockAch3('w3ex2');
+}
+function retroAchs(){
+  const started=(S.cnt&&S.cnt.runs>0)||!!S.name;
+  if(S.endings.length>0||started)unlockAch('first');
+  if(S.endings.length>=1)unlockAch('end1');
+  checkGlobalAchs();
+}
+function retroAchs2(){
+  if(!S.w2)return;
+  if(S.w2.ch>1||S.w2.commit>0||S.w2.finished||S.endings2.length)unlockAch2('w2start');
+  if(S.endings2.length>=1)unlockAch2('w2end1');
+  checkGlobalAchs2();
+}
+function retroAchs3(){
+  if(!S.w3)return;
+  if(S.w3.ch>1||S.w3.commit>0||S.w3.finished||S.endings3.length)unlockAch3('w3start');
+  if(S.endings3.length>=1)unlockAch3('w3end1');
+  checkGlobalAchs3();
+}
+function buildAch(){
+  E.achGrid.innerHTML='';
+  ACHS.forEach((a,idx)=>{
+    const un=S.ach.includes(a.id);
+    const d=document.createElement('div');
+    d.className='gcard '+(un?'un':'lk');
+    d.style.setProperty('--d',Math.min(idx,13));
+    cardFill(d,un?a.icon:'❓',un?a.name:'？？？',un?a.desc:'尚未解锁');
+    E.achGrid.appendChild(d);
+  });
+  E.achProg.textContent='成就进度 '+S.ach.length+' / '+ACHS.length;
+  const c=S.cnt||{runs:0,picks:0,savage:0};
+  setLines(E.statLine,[
+    '🔁 周目：'+c.runs+' · 🖋 选择：'+c.picks+' 次 · 🗡️ 毒舌：'+c.savage+' 次',
+    '💗 攻略篇结局：'+S.endings.length+' / '+ENDINGS.length+(S.trueGot?'（含 🌟）':''),
+    '🌊 高中篇结局：'+S.endings2.length+' / '+ENDINGS2.length+(S.trueGot2?'（含 🌊）':''),
+    '🏠 终章篇结局：'+S.endings3.length+' / '+ENDINGS3.length+(S.trueGot3?'（含 💒）':''),
+    '🏆 成就：'+S.ach.length+' / '+ACHS.length+' · '+S.ach2.length+' / '+ACHS2.length+' · '+S.ach3.length+' / '+ACHS3.length]);
+}
+function buildAch2(){
+  E.achGrid2.innerHTML='';
+  ACHS2.forEach((a,idx)=>{
+    const un=S.ach2.includes(a.id);
+    const d=document.createElement('div');
+    d.className='gcard '+(un?'un':'lk');
+    d.style.setProperty('--d',Math.min(idx,13));
+    cardFill(d,un?a.icon:'❓',un?a.name:'？？？',un?a.desc:'尚未解锁');
+    E.achGrid2.appendChild(d);
+  });
+  E.achProg2.textContent='成就进度 '+S.ach2.length+' / '+ACHS2.length;
+}
+function buildAch3(){
+  E.achGrid3.innerHTML='';
+  ACHS3.forEach((a,idx)=>{
+    const un=S.ach3.includes(a.id);
+    const d=document.createElement('div');
+    d.className='gcard '+(un?'un':'lk');
+    d.style.setProperty('--d',Math.min(idx,13));
+    cardFill(d,un?a.icon:'❓',un?a.name:'？？？',un?a.desc:'尚未解锁');
+    E.achGrid3.appendChild(d);
+  });
+  E.achProg3.textContent='成就进度 '+S.ach3.length+' / '+ACHS3.length;
+}
+
+/* ═══════════ 章节转场卡 ═══════════ */
+function showChapterCard(data,cb){
+  const el=document.getElementById('chCard');
+  if(reduced()||!el||!data){cb&&cb();return;}
+  el.querySelector('.cc-num').textContent=data.num;
+  el.querySelector('.cc-time').textContent=data.time;
+  el.querySelector('.cc-title').textContent=data.title;
+  const my=session;
+  let done=false;
+  const finish=()=>{
+    if(done)return;done=true;
+    chCardOn=false;
+    el.classList.remove('on');
+    setTimeout(()=>{if(my===session&&cb)cb();},380);
+  };
+  chCardOn=true;
+  el.classList.add('on');
+  el.onclick=e=>{e.stopPropagation();finish();};
+  setTimeout(finish,1700);
+}
+
+/* ═══════════ 打字机 & 推进 ═══════════ */
+function typeLine(text,done){
+  lastBeat=text;
+  logPush('n',text);
+  const p=document.createElement('p');p.className='line typing';storyBox.appendChild(p);
+  const my=session;
+  const sp=(S.set&&typeof S.set.speed==='number')?S.set.speed:26;
+  if(sp<=0){
+    p.textContent=text;p.classList.remove('typing');
+    phase='wait';scrollDown();skipFn=null;done&&done();return;
+  }
+  let shown=0,finished=false;
+  phase='typing';scrollDown();
+  const end=()=>{
+    if(finished||my!==session)return;finished=true;
+    cancelAnimationFrame(raf);
+    p.textContent=text;p.classList.remove('typing');
+    phase='wait';skipFn=null;done&&done();
+  };
+  let raf=0,last=performance.now(),acc=0;
+  const tick=now=>{
+    if(my!==session)return;
+    const dt=now-last;last=now;
+    if(dt<250)acc+=dt;
+    const target=Math.min(Math.floor(acc/sp),text.length);
+    if(target>shown){
+      shown=target;
+      if(shown>=text.length){end();return;}
+      p.textContent=text.slice(0,shown);scrollDown();
+    }
+    raf=requestAnimationFrame(tick);
+  };
+  raf=requestAnimationFrame(tick);
+  skipFn=()=>end();
+}
+/* 智能滚动跟随 */
+function scrollDown(){
+  const near=storyCard.scrollHeight-storyCard.scrollTop-storyCard.clientHeight<90;
+  if(near)storyCard.scrollTop=storyCard.scrollHeight;
+}
+function showHint(v){
+  if(v&&S.set.auto&&!logOpen)hintEl.textContent='自动播放中 · 点击加速 ▸';
+  else hintEl.textContent='点击屏幕 / 空格 / 回车 继续 ▸';
+  hintEl.classList.toggle('on',v);
+}
+function runBeats(arr,onDone){beatQueue=arr.slice();beatDone=onDone;nextBeat();}
+function nextBeat(){
+  if(!beatQueue.length){const d=beatDone;beatDone=null;d&&d();return;}
+  const t=beatQueue.shift();
+  typeLine(sub(t),()=>{phase='wait';showHint(true);maybeAuto();});
+}
+function advance(){
+  if(phase==='typing'){clearAuto();skipFn&&skipFn();vib(8);return;}
+  if(phase==='wait'){clearAuto();showHint(false);nextBeat();return;}
+}
+storyCard.addEventListener('click',e=>{if(e.target.closest('#choices'))return;advance();});
+
+document.addEventListener('keydown',e=>{
+  const ae=document.activeElement;
+  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))return;
+  if(logOpen){
+    if(e.key==='Escape'||e.key===' '||e.key==='Enter'||e.key==='l'||e.key==='L'){
+      e.preventDefault();closeLog();return;
+    }
+    return;
+  }
+  /* ★ V11.21 F8：数字键 1-9 快捷选择（仅选项阶段生效，配合空格推进） */
+  if(phase==='choice'&&!chCardOn&&/^[1-9]$/.test(e.key)){
+    const btns=choicesEl.querySelectorAll('.choice');
+    const idx=(+e.key)-1;
+    if(btns[idx]&&!btns[idx].disabled){e.preventDefault();btns[idx].click();}
+    return;
+  }
+  /* ★ V11.22 F10：键盘操作包（Esc 关跳章弹窗 · A 自动播放 · R 回溯，仅游戏屏生效） */
+  if(e.key==='Escape'){
+    const jm=document.getElementById('jumpModal');
+    if(jm){jm.remove();return;}
+  }
+  const inGame=!!document.querySelector('#scr-game.active');
+  const k=e.key.toLowerCase();
+  if(inGame&&!chCardOn&&k==='a'){
+    e.preventDefault();setAuto(!S.set.auto);return;
+  }
+  if(inGame&&!chCardOn&&k==='r'){
+    e.preventDefault();rollbackChapter();return;
+  }
+  if(chCardOn&&(e.key===' '||e.key==='Enter')){
+    e.preventDefault();
+    const el=document.getElementById('chCard');
+    if(el)el.click();
+    return;
+  }
+  if(e.key===' '||e.key==='Enter'){
+    if(phase==='typing'||phase==='wait'){
+      e.preventDefault();
+      if(ae&&ae.tagName==='BUTTON')ae.blur();
+      advance();
+    }
+    return;
+  }
+  if(e.key==='l'||e.key==='L'){
+    const sc=document.querySelector('.screen.active');
+    if(sc&&sc.id==='scr-game'&&(phase==='typing'||phase==='wait'||phase==='choice')){
+      e.preventDefault();openLog();
+    }
+    return;
+  }
+  if(phase==='choice'&&e.key>='1'&&e.key<='9'){
+    const btns=choicesEl.querySelectorAll('.choice');
+    const b=btns[+e.key-1];if(b){e.preventDefault();b.blur();b.click();}
+  }
+});
+
+/* ═══════════ 选择管线 ═══════════ */
+const GAIN_DEFS=[
+  ['love','💗','love'],['tacit','📖','tacit'],['fire','🔥','fire'],
+  ['poison','🗡️','poison'],['hate','💢','hate']];
+function hideChoices(){
+  if(choicesEl._byeT){clearTimeout(choicesEl._byeT);choicesEl._byeT=null;}
+  if(!choicesEl.classList.contains('on')){
+    choicesEl.classList.remove('bye');return;
+  }
+  if(reduced()){choicesEl.classList.remove('on','bye');return;}
+  choicesEl.classList.add('bye');
+  choicesEl._byeT=setTimeout(()=>{
+    choicesEl.classList.remove('on','bye');
+    choicesEl._byeT=null;
+  },190);
+}
+function renderChoicesWith(opts,q,onPick){
+  clearAuto();
+  if(choicesEl._byeT){clearTimeout(choicesEl._byeT);choicesEl._byeT=null;}
+  choicesEl.classList.remove('bye');
+  choicesEl.innerHTML='';
+  const qtext=q||'你要怎么做？';
+  logPush('q',qtext);
+  const qq=document.createElement('div');qq.className='qq';qq.textContent=qtext;
+  choicesEl.appendChild(qq);
+  const showG=!!(S.set&&S.set.hint);
+  opts.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='choice'+(o.savage?' savage':'');
+    b.style.setProperty('--i',i);
+    b.appendChild(docume
