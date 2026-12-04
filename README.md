@@ -1,6 +1,10 @@
 # 我的他 · 攻略 wjy 💗
 
-单文件 HTML 视觉小说 / 恋爱攻略游戏 —— 双击 `index.html` 即可游玩，无需安装、无服务器、无依赖。
+单文件 HTML 视觉小说 / 恋爱攻略游戏 —— 无需安装、无服务器、无依赖。
+
+> 由于单文件体积较大（约 350KB），游戏本体以 **18 个分块文件**存放在 `parts/` 目录中。
+> **一键还原**：下载仓库后运行 `build.sh`（macOS/Linux）或 `build.ps1`（Windows），
+> 自动拼接生成 `index.html` 并做 SHA-256 完整性校验。
 
 > 「我的他」是一个关于陪伴、误解、错过与重逢的故事：从初三教室到异地高中，再到七年后的终章。
 
@@ -9,19 +13,30 @@
 - 📖 **三周目剧情**：攻略篇 → 高中篇（异地的我们）→ 终章篇（余生启程），章节数 10/8/6
 - 🎯 **38 个结局**：普通结局 + 隐藏刀锋结局 + 每周目 TRUE 大结局（BFS 穷举验证全部可达）
 - 🏆 **32 枚成就**、📷 24 格回忆册、📖 结局图鉴（可回顾）
-- 🎨 **立绘系统**：自定义头像上传（类型白名单+魔数校验+尺寸钳制）、情绪反应动效、视频 cut-in
-- ⌨️ **全键盘可玩**：空格/回车推进 · 1-9 快捷选项 · L 剧情回顾 · A 自动播放 · R 回溯 · J 弹窗
+- 🎨 **立绘系统**：自定义头像上传（类型白名单+魔数校验+尺寸鈳制）、情绪反应动效、视频 cut-in
+- ⌨️ **全键盘可玩**：空格/回车推进 · 1-9 快捷选项 · L 剧情回顾 · A 自动播放 · R 回溯 · Esc 关弹窗
 - 💾 **存档码迁移**：进度+立绘+设置一键打包，换设备无缝续玩
 - 🛡️ **五层存档保护**：FNV-1a + SHA-256 双钢印、四快照链、IndexedDB 镜像、代数一致性门禁、篡改自愈
 - 📱 响应式 + 深色模式跟随系统 + reduced-motion 降级
 
-## 🚀 运行
+## 🚀 构建 & 运行
 
 ```bash
-# 直接双击 index.html，或
-python3 -m http.server 8000
-# 浏览器打开 http://localhost:8000
+# 1. 克隆仓库
+git clone https://github.com/chenshihan123/wo-de-ta-gonglue-wjy.git
+cd wo-de-ta-gonglue-wjy
+
+# 2. 一键拼接（自动 SHA-256 校验）
+bash build.sh          # macOS / Linux
+# 或
+powershell -ExecutionPolicy Bypass -File build.ps1   # Windows
+
+# 3. 双击 index.html 开始游玩
+# 或
+python3 -m http.server 8000   # 浏览器打开 http://localhost:8000
 ```
+
+**完整性校验值**：`SHA256 = d18885b0a9d98dc06d7fdc2be3aec1bb51d51e9a41cefc4440a05714fc75b5ba`
 
 ## 🎮 快速上手
 
@@ -33,9 +48,12 @@ python3 -m http.server 8000
 ## 📁 仓库结构
 
 ```
-index.html    完整游戏（HTML+CSS+JS 单文件，约 350KB）
-CHANGELOG.md  版本历史（V11.5 → V11.22）
-LICENSE       MIT
+parts/          游戏分块 ×18（game.part01-18.txt，拼接后为完整 index.html）
+build.sh        macOS/Linux 一键拼接脚本（含校验）
+build.ps1       Windows 一键拼接脚本（含校验）
+SHA256S.txt     分块文件校验清单
+CHANGELOG.md    版本历史（V11.5 → V11.22）
+LICENSE         MIT
 ```
 
 ## 🛡️ 安全设计（彩蛋级的存档保卫战）
