@@ -1,0 +1,326 @@
+Of('data:')===0;
+    if(ART_BOOTING&&isLocal)return;
+    if(isLocal&&getArt()&&!ART_PLACEHOLDER&&!ART_BOOTING){
+      setArt('');
+      chainOp(async()=>{await idbDel().catch(()=>{});await cacheDel().catch(()=>{});});
+      ART_SESSION++;
+      ART_LOAD_FAILED=true;
+      toast('⚠️ 本机立绘缓存损坏，已清除并将重新归档');
+      renderArtStatus();
+      ART_TRY=0;
+      ART_FAIL_START=0;
+      img.src=ART_URLS[0];
+      if(window.__artKick)setTimeout(window.__artKick,200);
+      return;
+    }
+    if(ART_PLACEHOLDER)return;
+    ART_TRY=(ART_TRY+1)%ART_URLS.length;
+    if(ART_TRY===ART_FAIL_START){
+      ART_LOAD_FAILED=true;
+      const aura=document.getElementById('wjyAura');
+      if(aura)aura.style.display='';
+      if(!ART_FAIL_NOTIFIED){
+        ART_FAIL_NOTIFIED=true;
+        toast('🖼️ 立绘源暂不可用，已显示占位剪影；可用「从本机选择图片」替换');
+      }
+      const ph=makeArtFallback();
+      if(ph){ART_PLACEHOLDER=true;img.src=ph;}
+      renderArtStatus();
+    }else{
+      img.src=ART_URLS[ART_TRY];
+    }
+  });
+  artImg.addEventListener('load',()=>{
+    const img=E.wjyBg;
+    if(ART_PLACEHOLDER)return;
+    ART_LOAD_FAILED=false;
+    const idx=ART_URLS.indexOf(img.src);
+    if(idx>=0&&idx!==getGoodSrc())setGoodSrc(idx);
+    const aura=document.getElementById('wjyAura');
+    if(aura)aura.style.display='';
+  });
+}
+
+/* ═══════════ 章节布局迁移（旧 7 章 → 10 章，仅旧档） ═══════════ */
+const OLD2NEW=[1,2,4,6,8,9,10];
+function remapOld(ch,commit,album){
+  const oc=Math.min(Math.max(ch||1,1),7);
+  const nc=OLD2NEW[oc-1];
+  const nCommit=commit>0?OLD2NEW[Math.min(commit,7)-1]:0;
+  const old=(Array.isArray(album)?album:[]).slice(0,7).map(x=>x?1:0);
+  const na=Array(10).fill(0);
+  OLD2NEW.forEach((n,i)=>{if(old[i])na[n-1]=1;});
+  return {ch:nc,commit:nCommit,album:na};
+}
+
+function padRun(r,len,fk){
+  if(!r)return;
+  if(!Array.isArray(r.album))r.album=[];
+  r.album=r.album.slice(0,len).map(x=>x?1:0);
+  while(r.album.length<len)r.album.push(0);
+  /* ★ V11.18 F1：章节选择路径记录（快进回放用）；旧存档补 -1 占位（不支持快进，带提示） */
+  if(!Array.isArray(r.path)||r.path.length!==len)r.path=Array(len).fill(-1);
+  r.path=r.path.slice(0,len).map(x=>(typeof x==='number'&&x>=0&&x<=9)?x|0:-1);
+  if(!r.flags||typeof r.flags!=='object')r.flags={};
+  fk.forEach(k=>{r.flags[k]=r.flags[k]?1:0;});
+  if(!r.stats)r.stats={l:0,t:0,f:0,p:0,h:0};
+  ['l','t','f','p','h'].forEach(k=>{if(typeof r.stats[k]!=='number')r.stats[k]=0;});
+  if(typeof r.commit!=='number'||r.commit<0||r.commit>len)r.commit=0;
+  if(typeof r.commitReply!=='string')r.commitReply='';
+  if(typeof r.finished!=='boolean')r.finished=false;
+  if(typeof r.ch!=='number'||r.ch<1||r.ch>len)r.ch=1;
+  if(r.ck!==undefined&&r.ck!==null){
+    if(typeof r.ck!=='object'||typeof r.ck.ch!=='number'||r.ck.ch<1||r.ck.ch>len)r.ck=null;
+  }
+}
+function migrate(){
+  if(S.wk!==1&&S.wk!==2&&S.wk!==3)S.wk=1;
+  if(!S.w1||typeof S.w1!=='object')S.w1=mkRun(10,FK1);
+  if(!Array.isArray(S.endings))S.endings=[];
+  if(!Array.isArray(S.endings2))S.endings2=[];
+  if(!Array.isArray(S.endings3))S.endings3=[];
+  if(!Array.isArray(S.ach))S.ach=[];
+  if(!Array.isArray(S.ach2))S.ach2=[];
+  if(!Array.isArray(S.ach3))S.ach3=[];
+  if(typeof S.trueGot!=='boolean')S.trueGot=!!S.trueGot;
+  if(typeof S.trueGot2!=='boolean')S.trueGot2=!!S.trueGot2;
+  if(typeof S.trueGot3!=='boolean')S.trueGot3=!!S.trueGot3;
+  if(!S.cnt||typeof S.cnt!=='object')S.cnt={};
+  ['runs','picks','savage'].forEach(k=>{
+    if(typeof S.cnt[k]!=='number'||isNaN(S.cnt[k])||S.cnt[k]<0)S.cnt[k]=0;
+    S.cnt[k]=Math.min(S.cnt[k],999999);
+  });
+  padRun(S.w1,10,FK1);
+  if((S.endings2.length||S.trueGot2)&&!S.w2)S.w2=mkRun(8,FK2);
+  if(S.w2)padRun(S.w2,8,FK2);
+  if((S.endings3.length||S.trueGot3)&&!S.w3)S.w3=mkRun(6,FK3);
+  if(S.w3)padRun(S.w3,6,FK3);
+  if(S.wk===2&&!S.w2)S.w2=mkRun(8,FK2);
+  if(S.wk===3&&!S.w3)S.w3=mkRun(6,FK3);
+  if(S.wk===3&&!S.trueGot2&&!(S.w2&&S.w2.finished))S.wk=1;
+  else if(S.wk===2&&!S.trueGot&&!S.w1.finished)S.wk=1;
+  if(!S.set||typeof S.set!=='object')S.set={};
+  if(typeof S.set.speed!=='number'||S.set.speed<0)S.set.speed=26;
+  if(typeof S.set.vib!=='boolean')S.set.vib=true;
+  if(typeof S.set.art!=='number')S.set.art=.55;
+  if(typeof S.set.hint!=='boolean')S.set.hint=true;
+  if(typeof S.set.trend!=='boolean')S.set.trend=false;
+  if(typeof S.set.auto!=='boolean')S.set.auto=false;
+  if(typeof S.set.autoSpd!=='number'||isNaN(S.set.autoSpd)||![2,1,.5,.25].includes(S.set.autoSpd))S.set.autoSpd=1;
+  if(!THEMES.includes(S.set.theme))S.set.theme='auto';
+  S.set.speed=Math.min(Math.max(S.set.speed,0),200);
+  S.set.art=Math.min(Math.max(S.set.art,0),.8);
+  const SPD_PRESETS=[45,26,12,0];
+  if(!SPD_PRESETS.includes(S.set.speed)){
+    const v=S.set.speed;
+    S.set.speed=(v<=6)?0:(v<=18)?12:(v<=35)?26:45;
+  }
+}
+function applySettings(){
+  if(E.wjyBg)E.wjyBg.style.opacity=S.set.art;
+}
+
+function resetRun(){
+  const r=R();
+  r.ch=1;r.stats={l:0,t:0,f:0,p:0,h:0};
+  r.commit=0;r.commitReply='';r.finished=false;
+  r.flags={};FK_OF().forEach(k=>r.flags[k]=0);
+  runLog=[];
+  if(!S.cnt)S.cnt={runs:0,picks:0,savage:0};
+  S.cnt.runs++;
+  if(S.wk===1&&S.cnt.runs>=2)unlockAch('runs2');
+  save();
+}
+
+/* ═══════════ 第一周目 · 攻略篇 · 初三（10 章） ═══════════ */
+const CH1=[
+{n:1,time:'九月 · 开学第一天',title:'捡起来的笔袋',
+ story:['开学第一天，我的笔袋被走廊的人潮撞翻在地。',
+  '隔壁桌的男生蹲下来，替我把笔一支一支捡了起来。',
+  '他把笔袋递到我面前：「给。以后小心点，同桌。」',
+  'wjy。转学生。从这一天起，他坐在我旁边。',
+  '全班都在传他的传闻，而我只记得，他指尖碰到笔袋时很轻。'],
+ q:'笔袋递到面前，你要说什么？',
+ choices:[
+  {t:'红着脸，小声说谢谢',love:2,tacit:1,reply:'「不用客气，%n。」他笑，「叫我名字就行。」'},
+  {t:'大方道谢，顺手递上一颗糖',love:1,tacit:2,reply:'他把糖收进兜里：「存着，考试结束再说。」'},
+  {t:'嘴硬：「我自己捡也行的」',love:1,reply:'他挑了挑眉：「哦？那下次我不捡了。」——也没走开。'},
+  {t:'翻白眼：「捡个笔袋而已，用得着献殷勤？」',savage:1,poison:2,hate:1,
+   reply:'他把手插回兜里：「行。下次你自己蹲。」——嘴角却在笑。'}]},
+{n:2,time:'十月 · 运动会',title:'四百米的接力棒',
+ story:['秋季运动会，班里的接力赛恰好少了一个人。',
+  '班长的目光扫过全班，最后落在我身上。',
+  'wjy 站了起来：「她跑最后一棒。我陪她练。」',
+  '放学后的操场，夕阳把跑道染成橘子味。',
+  '他说：「最后一棒，只需要记住一件事——别回头。」'],
+ q:'练完最后一圈，你——',
+ choices:[
+  {t:'喘着气喊：明晚继续练！',love:1,fire:2,reply:'「行啊。」他把手搭在我头顶，「陪你跑到毕业。」'},
+  {t:'递水时问：你为什么帮我？',love:2,tacit:1,reply:'他想了想，很认真：「同桌之间，需要理由吗？」'},
+  {t:'悄悄记下他的鞋码，想买护踝',tacit:1,reply:'你把这件事写进日记的第一页，字迹很轻。'},
+  {t:'「就你这配速能当陪练？我怕你先趴下」',savage:1,poison:2,hate:1,fire:1,
+   reply:'他眯起眼：「行啊。那我陪你练到你追不上为止。」——那天他真的提速了。'}]},
+{n:3,time:'十一月 · 期中考试',title:'半块橡皮',
+ story:['十一月的期中成绩贴出来，我的名字和他隔了整整一列。',
+  '他探过头看了一眼：「下次，我坐到你旁边去——成绩单上的那种『旁边』。」',
+  '之后的每个午休，两张卷子摊在同一张桌上，橡皮只剩下半块。',
+  '他说：「共用橡皮可以，答案不行。」',
+  '十一月的风从窗缝钻进来，卷子哗啦啦地响，像在鼓掌。'],
+ q:'成绩单贴出来的那天，你——',
+ choices:[
+  {t:'当众立誓：期末我一定反超你',love:1,fire:2,reply:'他鼓了两下掌：「好，我等着。」——那天晚上，他多刷了一整套卷子。'},
+  {t:'提议：午休一起刷题，谁先困谁请水',love:1,tacit:2,flag:'eraser',reply:'「成交。」那一个月你们谁也没请过水——因为总是同时困。'},
+  {t:'悄悄替他占好图书馆的老位置',love:1,tacit:1,reply:'他到了，看一眼桌上的书包，什么也没问，只把半块橡皮推了过来。'},
+  {t:'「就你这排名，也敢跟我比？」',savage:1,poison:2,hate:1,
+   reply:'他把成绩单折成纸飞机掷回来：「排名会变，同桌不变。走着瞧。」'}]},
+{n:4,time:'十二月 · 晚自习停电',title:'雪夜与一盏灯',
+ story:['十二月，晚自习上到一半，灯忽然全灭了。',
+  '走廊里一片欢呼，窗外的雪正下得安静。',
+  'wjy 从抽屉里摸出一只小手电：「早有预谋。」',
+  '两个人挤在同一束光里，看同一页单词。',
+  '光圈很小，小到肩膀不得不靠得很近。'],
+ q:'手电的光晃了一下，你——',
+ choices:[
+  {t:'把外套往他那边挪了挪',love:2,tacit:1,reply:'他低声说：「我不冷。」——耳朵却红了。'},
+  {t:'提议：去操场看雪，就五分钟',tacit:1,fire:2,reply:'那五分钟，后来你记了很多年。'},
+  {t:'把单词表分他一半：一人一半背',love:1,tacit:1,reply:'「成交。」他撕得很整齐，一人一半。'},
+  {t:'「这手电这么旧，博物馆借的？」',savage:1,poison:2,hate:1,
+   reply:'他把光往你脸上一照：「旧是旧，但比某些人的嘴新。」'}]},
+{n:5,time:'一月 · 元旦',title:'零点的消息',
+ story:['元旦晚会散场，教学楼的黑板上写满了新年的愿望。',
+  '他的那一栏只有六个字：身边的人，都在。',
+  '回家的路上，手机在口袋里震了一下。',
+  '是 wjy：「零点了。%n，新年快乐。」',
+  '跨年的人声很远，这一条消息很近。'],
+ q:'零点收到他的消息，你——',
+ choices:[
+  {t:'秒回：新年快乐，明年也请多关照',love:2,reply:'对话框里「对方正在输入」亮了很久，最后只发来一个字：「嗯。」'},
+  {t:'打电话过去：陪我倒数最后十秒',love:1,tacit:2,flag:'midnight',reply:'电话那头有烟花的声音。他数到「一」的时候，声音放得很轻：「新年快乐，%n。」'},
+  {t:'回一句：你的愿望里，有我吗',love:1,tacit:1,reply:'他隔了很久才回：「黑板写不下了。剩下的，在心里。」'},
+  {t:'「大过节的还发消息，你手机不要钱啊」',savage:1,poison:2,hate:1,
+   reply:'他秒回：「不要钱。但有些话，一年只发一次。」'}]},
+{n:6,time:'三月 · 百日誓师',title:'倒计时一百天',
+ story:['百日誓师那天，红色横幅压着春风哗哗作响。',
+  '黑板角落多了一行字：距离中考，还有 100 天。',
+  'wjy 在我的桌上贴了一张纸条：一起上同一座城市？',
+  '纸条的边角，正好压在那半块橡皮底下——他记得三月的事，你也记得。',
+  '橡皮擦了又写，写了又擦，最后只剩一个问号。'],
+ q:'面对那张纸条，你——',
+ choices:[
+  {t:'写下：好啊，说定了',love:2,tacit:1,reply:'他把纸条夹进课本最中间，像收藏一件证据。'},
+  {t:'写下：先考上再说，别分心',tacit:2,fire:1,reply:'他笑了：「行。那这半年，我都听你的。」'},
+  {t:'把纸条折成纸飞机，掷出窗外',fire:1,reply:'「喂——」他探出窗户喊，「飞机我收下了，答案呢？」'},
+  {t:'「先把你数学及格了，再谈同一座城市」',savage:1,poison:2,hate:2,
+   reply:'他盯着纸条看了三秒，忽然笑了：「好。赌上这次的排名。」——从此他刷题刷得像疯了一样。'}]},
+{n:7,time:'四月 · 春游',title:'樱花与快门',
+ story:['四月的春游，大巴开往城郊的樱花园。',
+  '风一吹，花瓣落进车窗，落了他半肩。',
+  '他伸手接住一片，夹进英语书第 100 页。',
+  '「等中考那天，」他说，「翻到这一页，就算提前交卷。」',
+  '有人举起相机喊：看这边——'],
+ q:'快门按下的前一秒，你——',
+ choices:[
+  {t:'往他那边悄悄靠近了一点点',love:2,flag:'sakura',reply:'照片洗出来，两个人的肩膀之间，只隔了一片樱花。'},
+  {t:'抢过相机：我来拍，你们都站好',love:1,tacit:2,reply:'按下快门的那一刻，他正好在看你。这张照片，他后来存了很久。'},
+  {t:'拽着他溜出队伍，买樱花味的冰淇淋',love:1,fire:2,reply:'「就十分钟。」他看着手表说，冰淇淋却吃得很慢。'},
+  {t:'「拍照就拍照，别靠我这么近」',savage:1,poison:2,hate:1,
+   reply:'他愣了半秒，退开一步——却在快门响起时，又轻轻站了回来。'}]},
+{n:8,time:'五月 · 二模之后',title:'考砸的那个下午',
+ story:['二模成绩出来，wjy 掉出了年级前五十。',
+  '他趴在桌上，笔在指间转了又转，忽然停了。',
+  '放学后他去了天台。风很大，他站在栏杆前不说话。',
+  '楼梯口的你停住脚——风把他的校服吹得鼓起来，像一面不肯降的旗。',
+  '夕阳把他的影子拉得很长，长得像要离开。'],
+ q:'你走过去，第一句话是——',
+ choices:[
+  {t:'摊开笔记：哪科，我陪你补',love:1,tacit:2,reply:'他看着你很久，才低声说：「……嗯。麻烦你了。」'},
+  {t:'折只纸飞机扔过去：无聊就飞一个',love:1,fire:2,reply:'纸飞机划出一道弧线，他终于笑出了声。'},
+  {t:'什么也不说，汽水轻轻碰了碰他的',love:1,reply:'「谢谢。」他说，「真的。」——罐身凉凉的。'},
+  {t:'「考砸了？正常发挥而已，急什么」',savage:1,poison:1,hate:2,
+   reply:'风停了一瞬。然后他忽然笑了：「……行。这句我记下了，记账本第一页。」'}]},
+{n:9,time:'六月 · 毕业前夜',title:'最后一节晚自习',
+ story:['最后一节晚自习，教室的灯亮得像白天。',
+  '黑板上写满了名字，胶带撕下来的声音此起彼伏。',
+  '窗外的蝉鸣一阵接一阵，像在替整个夏天倒数。',
+  'wjy 收拾好了书包，却没有起身。',
+  '「毕业以后，」他看着你，「有句话，我想了整整一年。」'],
+ q:'这是最后一晚。你要——',
+ choices:[
+  {t:'心跳如鼓：你说，我听着',love:2,fire:1,reply:'他的耳朵红了，比一整年的夕阳还要烫。'},
+  {t:'把同学录推过去：先写完这个',tacit:2,fire:1,reply:'他一笔一画写得很慢。最后一栏写着：未完待续。'},
+  {t:'站起来：走，操场，最后一圈',tacit:1,fire:1,reply:'那一圈，谁也没有说话，谁也没有停下来。'},
+  {t:'「想说的话？先排号吧，我赶时间」',savage:1,poison:2,hate:1,
+   reply:'他愣了一下，从本子上撕下一角写了个「1」，递给你：「排到了。你的一号，终身有效。」'}]},
+{n:10,time:'七月 · 毕业后的第一个夏天',title:'七夕与一封信',
+ story:['中考结束的第三十七天，蝉声把夏天吵得很亮。',
+  'wjy 约你在老操场见面。他说，有东西要给你。',
+  '是一封信。信封上写着你的名字——%n，一笔一画。',
+  '「写了很久，」他挠挠头，「比备考还久。」',
+  '七夕的风吹过来，信封边角轻轻抖着，像他的手。'],
+ q:'他把手心朝上，等你接过那封信——',
+ choices:[
+  {t:'接过信，当场拆开',love:2,tacit:1,reply:'信纸第一行只有一句：「%n，我喜欢你。从九月那只笔袋开始。」'},
+  {t:'握住他的手：先别念，我猜到了',love:1,fire:2,reply:'他愣住，随即笑弯了眼：「那……猜对了，有奖励吗？」'},
+  {t:'把信推回去：你念给我听',tacit:1,reply:'他念得很慢，声音比平时低，耳朵比晚霞还红。'},
+  {t:'「写了仨月就这文笔？小学门口作文选都比你强」',savage:1,poison:2,hate:1,
+   reply:'他把信抢回去抱在怀里：「退回重写。等我下一个七夕。」——耳朵红得能滴血。'}]}
+];
+const FALLBACK=[{t:'轻轻点头',love:1,tacit:1,fire:1,reply:'日子继续往前走。'}];
+
+const SUFFIX=[];
+(function(){
+  SUFFIX[CH1.length]=new Set(['0,0,0']);
+  for(let k=CH1.length-1;k>=0;k--){
+    const opts=(CH1[k].choices&&CH1[k].choices.length)?CH1[k].choices:FALLBACK;
+    const next=new Set();
+    SUFFIX[k+1].forEach(key=>{
+      const a=key.split(',').map(Number);
+      opts.forEach(o=>{
+        const dt=a[0]+(o.love||0)+(o.tacit||0)+(o.fire||0)+(o.poison||0)+(o.hate||0);
+        const dl=a[1]+(o.love||0);
+        const dh=a[2]+(o.hate||0);
+        if(dt<=16&&dl<=6&&dh<=7)next.add(dt+','+dl+','+dh);
+      });
+    });
+    SUFFIX[k]=next;
+  }
+})();
+
+/* ═══════════ 第二周目 · 高中篇「异地的我们」（8 章 · 高一学年） ═══════════ */
+const CH2=[
+{n:1,time:'九月 · 南下的站台',title:'一张回程票',
+ story:['中考后的夏天结束了。wjy 考去了南方的重点高中，寄宿，而你留在这座城市。',
+  '开学那天，你送他去车站。站台上人潮涌动，广播一遍遍催促着。',
+  '他把回程车票塞进你手心：「留好。寒假，我凭它回来。」',
+  '火车缓缓启动，他把半个身子探出车窗，朝你用力挥手。',
+  '从此以后，你们之间隔着一千公里，和四个小时的高铁。'],
+ q:'站台广播响了，你——',
+ choices:[
+  {t:'把车票贴身收好：「我等它生效」',love:2,tacit:1,flag:'ticket',
+   reply:'他把你名字写在车票背面：「这样它就只属于你了。」'},
+  {t:'塞给他一枚本地交通卡：「换我等你」',love:1,tacit:2,
+   reply:'「成交。」他把交通卡挂上脖子的时候，站台广播正好响起。'},
+  {t:'嘴硬：「谁要留这破纸」，却收进了口袋',love:1,fire:1,
+   reply:'他挑眉笑了：「行，寒假我背着特产回来堵你。」'},
+  {t:'「异地恋？我看悬」',savage:1,poison:2,hate:1,
+   reply:'他压低帽檐：「悬不悬，寒假见分晓。」——车门关上前，他冲你用力挥了挥手。'}]},
+{n:2,time:'十月 · 国庆',title:'出站口的第一眼',
+ story:['国庆假期第一天，出站口挤满了举着手机的人。',
+  '你在人群里一眼就认出了他——瘦了点，也黑了点。',
+  '他手里拎着一大袋南方的特产，看见你的时候，脚步明显快了半拍。',
+  '「排队三小时买的，」他把袋子举起来，「桂花糕，你上次说想尝。」'],
+ q:'见面的第一件事，你——',
+ choices:[
+  {t:'冲过去抱住他',love:2,reply:'他愣了半秒，然后用空着的那只手回抱住你：「我回来了。」'},
+  {t:'接过特产嗔怪他乱花钱',love:1,tacit:1,reply:'「给你带的，怎么是乱花钱。」他嘴上嫌弃，耳朵却红了。'},
+  {t:'拖着他去吃最想念的本地面馆',love:1,fire:1,reply:'面端上来的时候他埋着头说：「就是这个味……比食堂强一万倍。」'},
+  {t:'「瘦成这样，食堂伙食那么差？」',savage:1,poison:1,hate:1,
+   reply:'「食堂是没有，」他把特产塞进你怀里，「但想你管饱。」'}]},
+{n:3,time:'十一月 · 期中周',title:'深夜十一点半的视频',
+ story:['期中周，两个人的作息都乱成一团。',
+  '深夜十一点半，视频接通。他那边是熄灯后的宿舍阳台，声音压得很低。',
+  '他给你讲那道捋了三遍还是不会的数学压轴题，讲着讲着就烦躁地抓头发。',
+  '路灯把他的影子拉得很长，屏幕这头的你忽然很想递给他一杯热牛奶。'],
+ q:'他讲到一半忽然沉默，你——',
+ choices:[
+  {t:'陪他把题
