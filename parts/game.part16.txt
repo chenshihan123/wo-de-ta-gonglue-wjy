@@ -1,0 +1,493 @@
+ckCode(str){
+  try{
+    str=String(str).replace(/[\s\u200B-\u200D\uFEFF]/g,'');
+    /* ★ S12：体积门禁（剥离空白后仍超 8MB → 拒绝） */
+    if(str.length>IMPORT_MAX){
+      seceLog('oversize',String(str.length));
+      return{ok:false};
+    }
+    let art='';
+    if(/^WJY15\|/.test(str)){
+      const inner=str.replace(/^WJY15\|/,'');
+      const wrap=JSON.parse(decodeURIComponent(escape(atob(inner))));
+      if(!wrap||wrap.v!==15)return{ok:false};
+      const sv=wrap.save;
+      if(typeof sv==='string'&&sv){str=sv;}
+      else if(sv&&typeof sv==='object'){
+        try{str='WJY14|'+btoa(unescape(encodeURIComponent(JSON.stringify(sv))));}
+        catch(e){return{ok:false};}
+      }else return{ok:false};
+      /* ★ V11.10：提取立绘（迁移码不再丢立绘）；V11.13 加固M7：artck 校验不符 → 弃用立绘 */
+      if(typeof wrap.art==='string'&&/^data:image\//i.test(wrap.art)&&wrap.art.length<=ART_MAX_B64){
+        if(wrap.artck!==undefined&&wfy(wrap.art)!==String(wrap.artck)){
+          seceLog('tamper','迁移码·立绘校验不符·弃用');
+        }else{
+          art=wrap.art;
+        }
+      }
+    }
+    const inner=str.replace(/^WJY\d+\|/,'');
+    const o=JSON.parse(decodeURIComponent(escape(atob(inner))));
+    if(!o||typeof o!=='object')return{ok:false};
+    /* ★ V11.12 修复H1：WJY14/WJY15 格式必带 ck（S2 起导出端恒写入）——缺失即校验和被剥离，秒拒；
+       WJY13 及更旧格式仍放行（兼容铁律），由 importPayload 置 IMPORT_UNSIGNED 提示 */
+    if(o.ck===undefined&&/^WJY14\|/.test(str)){
+      seceLog('tamper','WJY14·校验和缺失·秒拒');
+      return{ok:false};
+    }
+    if(o.ck2!==undefined){
+      const ck2=String(o.ck2);
+      const probe=Object.assign({},o);
+      delete probe.ck2;delete probe.ck;
+      let j=null;
+      try{j=JSON.stringify(probe);}catch(e){j=null;}
+      if(j===null)return{ok:false};
+      const h=await sha256hex(j);
+      if(!h||h!==ck2)return{ok:false};
+    }
+    return{ok:true,str,art};
+  }catch(e){return{ok:false};}
+}
+function importPayload(str){
+  try{
+    str=String(str).replace(/[\s\u200B-\u200D\uFEFF]/g,'');
+    if(str.length>IMPORT_MAX)return false;
+    /* ★ V11.12 修复H1：记录码版本（WJY14+ 必带校验和） */
+    const VER_M=/^WJY(\d+)\|/.exec(str);
+    str=str.replace(/^WJY\d+\|/,'');
+    const o=JSON.parse(decodeURIComponent(escape(atob(str))));
+    if(!o||typeof o!=='object')return false;
+    /* ★ S2：FNV 校验（ck2 已由预检完成） */
+    let ck=null;
+    if(o.ck!==undefined){
+      ck=String(o.ck);
+      delete o.ck;
+      delete o.ck2;
+      let j2=null;
+      try{j2=JSON.stringify(o);}catch(e){j2=null;}
+      if(j2===null||wfy(j2)!==ck)return false;
+    }else{
+      /* ★ V11.12 修复H1：WJY14/WJY15 缺失 ck = 校验和被剥离 → 秒拒（与预检双保险）；
+         WJY13 及更旧码无 ck 属正常，放行但置警示位，导入成功后提示用户重新导出 */
+      if(VER_M&&+VER_M[1]>=14){
+        seceLog('tamper','WJY14+·校验和缺失·秒拒');
+        return false;
+      }
+      IMPORT_UNSIGNED=true;
+      seceLog('tamper','旧版码·无校验和·放行');
+    }
+    const setIn=(o.set&&typeof o.set==='object')?o.set:{speed:26,vib:true,art:.55,hint:true,trend:false,auto:false};
+    const base={name:sanitizeName(o.name),
+      set:setIn,
+      /* ★ S16：代数随码迁移（旧码无 g → 0，save 时从 1 起） */
+      g:clampCnt(o.g),
+      cnt:{runs:clampCnt(o.cnt&&o.cnt.runs),picks:clampCnt(o.cnt&&o.cnt.picks),
+        savage:clampCnt(o.cnt&&o.cnt.savage)},
+      layout:2,wk:1,
+      endings:[],endings2:[],endings3:[],trueGot:false,trueGot2:false,trueGot3:false,
+      ach:[],ach2:[],ach3:[],w1:null,w2:null,w3:null,
+      /* ★ V11.21 F9：兑换历史随码迁移（白名单规范化） */
+      redemLog:(Array.isArray(o.redemLog)?o.redemLog:[]).slice(-12).map(e=>({
+        c:String((e&&e.c)||'').slice(0,64),
+        n:clampCnt(e&&e.n),
+        t:String((e&&e.t)||'').slice(0,40)}))};
+    if(o.w1){
+      base.w1=normRun(o.w1,10,FK1);
+      base.endings=arrEnd(o.endings,VALID_END_IDS);
+      base.trueGot=!!o.trueGot;
+      base.ach=arrAch(o.ach,ACH_IDS);
+      base.endings2=arrEnd(o.endings2,VALID_END2_IDS);
+      base.trueGot2=!!o.trueGot2;
+      base.ach2=arrAch(o.ach2,ACH2_IDS);
+      base.endings3=arrEnd(o.endings3,VALID_END3_IDS);
+      base.trueGot3=!!o.trueGot3;
+      base.ach3=arrAch(o.ach3,ACH3_IDS);
+      if(o.w2)base.w2=normRun(o.w2,8,FK2);
+      if(o.w3)base.w3=normRun(o.w3,6,FK3);
+      if(o.wk===2){
+        if(!base.w2)base.w2=normRun({},8,FK2);
+        base.wk=2;
+      }
+      if(o.wk===3){
+        if(!base.w2)base.w2=normRun({},8,FK2);
+        if(!base.w3)base.w3=normRun({},6,FK3);
+        base.wk=3;
+      }
+    }else if('ch' in o||'stats' in o||'album' in o){
+      const isNew=+o.layout>=2;
+      let chIn=Math.min(Math.max(+o.ch||1,1),10);
+      let commitIn=Math.min(Math.max(+o.commit||0,0),10);
+      let albumIn=(Array.isArray(o.album)?o.album:[]).map(x=>x?1:0);
+      if(!isNew){
+        const rr=remapOld(chIn,commitIn,albumIn);
+        chIn=rr.ch;commitIn=rr.commit;albumIn=rr.album;
+        if(chIn>1||commitIn>0)IMPORTED_LEGACY_MID=true;
+      }
+      base.w1={ch:chIn,
+        stats:{l:clampStat(o.stats&&o.stats.l),t:clampStat(o.stats&&o.stats.t),
+          f:clampStat(o.stats&&o.stats.f),p:clampStat(o.stats&&o.stats.p),
+          h:clampStat(o.stats&&o.stats.h)},
+        album:albumIn.slice(0,10),commit:commitIn,
+        commitReply:String(o.commitReply||'').slice(0,200),
+        finished:!!o.finished,
+        flags:clampFlags(o.flags,FK1)};
+      base.endings=arrEnd(o.endings,VALID_END_IDS);
+      base.trueGot=!!o.trueGot;
+      base.ach=arrAch(o.ach,ACH_IDS);
+    }else{
+      return false;
+    }
+    S=base;
+    migrate();applySettings();applyTheme();setAuto(S.set.auto);
+    /* ★ V11.12 修复H3：导入属用户主动降代数（导入旧码合法），旁路代数门禁 */
+    G_GUARD_BYPASS=true;save();G_GUARD_BYPASS=false;
+    return true;
+  }catch(e){return false;}
+}
+function importCode(str){
+  try{
+    str=String(str).replace(/[\s\u200B-\u200D\uFEFF]/g,'');
+    if(str.length>IMPORT_MAX)return false;
+    if(/^WJY15\|/.test(str)){
+      const inner=str.replace(/^WJY15\|/,'');
+      const wrap=JSON.parse(decodeURIComponent(escape(atob(inner))));
+      if(!wrap||wrap.v!==15||!wrap.save)return false;
+      /* 新旧 WJY15 双格式兼容（string=新 / object=旧） */
+      let okSave=false;
+      if(typeof wrap.save==='string'){
+        okSave=importPayload(wrap.save);
+      }else if(wrap.save&&typeof wrap.save==='object'){
+        try{
+          okSave=importPayload('WJY14|'+btoa(unescape(encodeURIComponent(JSON.stringify(wrap.save)))));
+        }catch(e){okSave=false;}
+      }
+      if(!okSave)return false;
+      /* ★ V11.11：兜底分支也补 S5 解码校验；V11.13 加固M7：artck 校验不符 → 弃用立绘 */
+      if(typeof wrap.art==='string'&&/^data:image\//i.test(wrap.art)&&wrap.art.length<=ART_MAX_B64){
+        if(wrap.artck!==undefined&&wfy(wrap.art)!==String(wrap.artck)){
+          seceLog('tamper','迁移码·立绘校验不符·弃用');
+        }else{
+          verifyArtDataUrl(wrap.art).then(dec=>{
+            if(dec){
+              userSetArt(wrap.art);applyArt();renderArtStatus();
+              toast('🖼️ 立绘已随迁移码恢复 ✓');
+            }
+          }).catch(()=>{});
+        }
+      }
+      return true;
+    }
+    return importPayload(str);
+  }catch(e){return false;}
+}
+async function copyText(t,okMsg){
+  try{await navigator.clipboard.writeText(t);toast(okMsg||'已复制 ✓');}
+  catch(e){
+    const ta=document.createElement('textarea');
+    ta.value=t;ta.readOnly=true;
+    ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.focus();ta.select();
+    if(ta.setSelectionRange)ta.setSelectionRange(0,t.length);
+    let ok=false;
+    try{ok=document.execCommand('copy');}catch(_){}
+    ta.remove();
+    toast(ok?(okMsg||'已复制 ✓'):'复制失败，请长按手动复制');
+  }
+}
+
+/* ═══════════ 存档体检面板（S6 钢印 + S8 安全日志可视化） ═══════════ */
+async function renderSaveGuard(){
+  const el=document.getElementById('saveGuard');
+  if(!el)return;
+  const lines=[];
+  let main='';try{main=localStorage.getItem(KEY)||'';}catch(e){}
+  const sig=readSig();
+  const seal=main
+    ?(parseSave(main)
+      ?(sig
+        ?(wfy(main)===sig?'✅ ':'⚠️ 钢印不符 ')
+        :'（无钢印·旧档）')
+      :'⚠️ 损坏 ')
+    :'';
+  lines.push('🛡️ L0 主存档：'+(main?seal+fmtArtSize(main.length):'— 空'));
+  const s2=readSig2();
+  lines.push('🔐 深度钢印（SHA-256）：'+(s2?'✅ 已启用（看门狗深度审计中）':'— 未生成（首次保存后生效）'));
+  BAK_KEYS.forEach((k,i)=>{
+    let v='';try{v=localStorage.getItem(k)||'';}catch(e){}
+    lines.push('快照 S'+(i+1)+'：'+(v?(parseSave(v)?'✅ '+fmtArtSize(v.length):'⚠️ '+fmtArtSize(v.length)+'（损坏）'):'— 空'));
+  });
+  let pre='';
+  try{pre=await sIdbGet('preimport').catch(()=> '');}catch(e){}
+  lines.push('🧳 导入前保护槽：'+(pre?'✅ '+fmtArtSize(pre.length)+'（永不轮转）':'— 空'));
+  lines.push('L1 镜像（IndexedDB）：'+(window.indexedDB?'✅ 已启用 · 取最新代数恢复':'❌ 不可用'));
+  try{
+    if(navigator.storage&&navigator.storage.estimate){
+      const es=await navigator.storage.estimate();
+      lines.push('💾 已用 '+fmtArtSize(es.usage||0)+(es.quota?(' / 约 '+fmtArtSize(es.quota)):''));
+    }
+  }catch(e){}
+  let meta=null;
+  try{meta=JSON.parse(localStorage.getItem(SNAP_META_KEY)||'null');}catch(e){}
+  if(meta&&meta.t){
+    const d=new Date(meta.t);
+    const p2=n=>String(n).padStart(2,'0');
+    lines.push('⏱ 上次快照：'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+p2(d.getHours())+':'+p2(d.getMinutes())+'（'+(meta.reason||'')+'）');
+  }else{
+    lines.push('⏱ 上次快照：— 尚无');
+  }
+  const se=seceRead().slice(-4).reverse();
+  if(se.length){
+    lines.push('—— 🛡 安全日志（最近 '+se.length+' 条）——');
+    se.forEach(e=>{
+      const d=new Date(e.t);
+      const p2=n=>String(n).padStart(2,'0');
+      lines.push('· ['+(d.getMonth()+1)+'/'+d.getDate()+' '+p2(d.getHours())+':'+p2(d.getMinutes())+'] '
+        +(SEC_LABEL[e.type]||e.type)+(e.d?(' · '+e.d):''));
+    });
+  }else{
+    lines.push('🛡 安全日志：— 暂无事件（一切安好）');
+  }
+  setLines(el,lines);
+}
+
+/* ═══════════ 设置页 ═══════════ */
+const SPEEDS=[
+  {v:45,label:'🐢 慢'},{v:26,label:'✈️ 标准'},
+  {v:12,label:'🚀 快'},{v:0,label:'⚡ 瞬间'}];
+function renderSettings(){
+  E.segTheme.querySelectorAll('button').forEach(b=>{
+    b.classList.toggle('on',S.set.theme===b.dataset.v);
+    b.onclick=()=>{S.set.theme=b.dataset.v;save();applyTheme();renderSettings();vib(10);};
+  });
+  const seg=E.segSpeed;seg.innerHTML='';
+  SPEEDS.forEach(sp=>{
+    const b=document.createElement('button');
+    b.textContent=sp.label;
+    b.className=(S.set.speed===sp.v)?'on':'';
+    b.onclick=()=>{S.set.speed=sp.v;save();renderSettings();vib(10);};
+    seg.appendChild(b);
+  });
+  E.segAuto.querySelectorAll('button').forEach(b=>{
+    b.classList.toggle('on',(S.set.auto?'1':'0')===b.dataset.v);
+    b.onclick=()=>{setAuto(b.dataset.v==='1');renderSettings();vib(10);};
+  });
+  E.segAutoSpd.querySelectorAll('button').forEach(b=>{
+    b.classList.toggle('on',(+b.dataset.v)===S.set.autoSpd);
+    b.onclick=()=>{
+      S.set.autoSpd=+b.dataset.v;save();
+      renderSettings();vib(10);
+      maybeAuto();
+    };
+  });
+  E.segVib.querySelectorAll('button').forEach(b=>{
+    b.classList.toggle('on',(S.set.vib?'1':'0')===b.dataset.v);
+    b.onclick=()=>{S.set.vib=b.dataset.v==='1';save();renderSettings();vib(20);};
+  });
+  E.segHint.querySelectorAll('button').forEach(b=>{
+    b.classList.toggle('on',(S.set.hint?'1':'0')===b.dataset.v);
+    b.onclick=()=>{S.set.hint=b.dataset.v==='1';save();renderSettings();vib(10);};
+  });
+  E.segTrend.querySelectorAll('button').forEach(b=>{
+    b.classList.toggle('on',(S.set.trend?'1':'0')===b.dataset.v);
+    b.onclick=()=>{S.set.trend=b.dataset.v==='1';save();renderSettings();vib(10);updateStats();};
+  });
+  E.rngArt.value=Math.round(S.set.art*100);
+  renderArtStatus();
+  setLines(E.redeemCount,[
+    '输入兑换码，解锁神秘奖励 ❤',
+    '共 '+Object.keys(REDEEMS).length+' 枚，各有效果']);
+  /* ★ V11.21 F9：兑换历史展示 */
+  try{
+    let box=document.getElementById('redemHist');
+    if(!box){
+      box=document.createElement('div');
+      box.id='redemHist';
+      box.className='changelog';
+      if(E.redeemCount&&E.redeemCount.parentElement)E.redeemCount.parentElement.appendChild(box);
+    }
+    const hist=Array.isArray(S.redemLog)?S.redemLog.slice().reverse():[];
+    box.innerHTML='';
+    if(hist.length){
+      const hd=document.createElement('b');hd.textContent='🎫 兑换历史';box.appendChild(hd);
+      hist.forEach(en=>{
+        const d=document.createElement('div');
+        d.textContent=en.c+' · '+(en.t||'')+(en.n>0?('（+'+en.n+' 奖励）'):'（幂等重复）');
+        box.appendChild(d);
+      });
+    }
+  }catch(e){}
+}
+let artRangeT=null;
+E.rngArt.addEventListener('input',e=>{
+  S.set.art=+e.target.value/100;
+  applySettings();
+  if(artRangeT)clearTimeout(artRangeT);
+  artRangeT=setTimeout(()=>{artRangeT=null;save();},400);
+});
+E.rngArt.addEventListener('change',()=>{
+  if(artRangeT){clearTimeout(artRangeT);artRangeT=null;}
+  save();
+});
+
+/* ═══════════ 兑换码系统（16 枚 · 周目专属 10 + 跨周目收集 6 · S10/S14 限速） ═══════════ */
+const REDEEMS={
+  'WJY-FOREVER':{
+    w:1,
+    run(){
+      const before=S.endings.length+(S.trueGot?1:0);
+      ENDINGS.forEach(e=>{
+        if(!S.endings.includes(e.id)){S.endings.push(e.id);newUnlocks.push({w:1,id:e.id});}
+      });
+      if(!S.trueGot){S.trueGot=true;newUnlocks.push({w:1,id:15});}
+      checkGlobalAchs();
+      save();
+      return (S.endings.length+(S.trueGot?1:0))-before;
+    },
+    msg:g=>g>0?('🎉 兑换成功！攻略篇新解锁 '+g+' 项内容（含 🌟大结局）！'):'攻略篇内容已全部拥有啦～'
+  },
+  'WJY-9200':{
+    w:1,
+    run(){
+      const before=S.endings.length;
+      ENDINGS.filter(e=>!e.special).forEach(e=>{
+        if(!S.endings.includes(e.id)){S.endings.push(e.id);newUnlocks.push({w:1,id:e.id});}
+      });
+      checkGlobalAchs();
+      save();
+      return S.endings.length-before;
+    },
+    msg:g=>g>0?('📖 兑换成功！攻略篇新解锁 '+g+' 个普通结局（专属与 🌟 请亲自体验）'):'攻略篇普通结局已全部拥有啦～'
+  },
+  'WJY-217':{
+    w:1,
+    run(){
+      const before=S.endings.length;
+      ENDINGS.filter(e=>e.special).forEach(e=>{
+        if(!S.endings.includes(e.id)){S.endings.push(e.id);newUnlocks.push({w:1,id:e.id});}
+      });
+      checkGlobalAchs();
+      save();
+      return S.endings.length-before;
+    },
+    msg:g=>g>0?('🔖 兑换成功！攻略篇新解锁 '+g+' 个专属结局 · 你路过他 217 次，他记了 217 次'):'攻略篇专属结局已全部拥有啦～'
+  },
+  'WJY-PHOTO':{
+    w:1,
+    run(){
+      const before=S.w1.album.filter(x=>x).length;
+      S.w1.album=Array(CH1.length).fill(1);
+      save();
+      return S.w1.album.filter(x=>x).length-before;
+    },
+    msg:g=>g>0?('📷 兑换成功！攻略篇新点亮 '+g+' 张回忆卡'):'攻略篇回忆册已经全部点亮啦～'
+  },
+  'WJY-43':{
+    w:1,
+    run(){
+      const before=S.ach.length;
+      ACHS.forEach(a=>unlockAchSilent(a.id));
+      save();
+      return S.ach.length-before;
+    },
+    msg:g=>g>0?('🏆 兑换成功！新解锁 '+g+' 项攻略篇成就 · 他记下了你的 43 次毒舌，和每一次心动'):'攻略篇成就已全部拥有啦～'
+  },
+  'WJY-UNI':{
+    w:2,
+    run(){
+      if(!S.w2)S.w2=mkRun(8,FK2);
+      const before=S.endings2.length+(S.trueGot2?1:0);
+      ENDINGS2.forEach(e=>{
+        if(!S.endings2.includes(e.id)){S.endings2.push(e.id);newUnlocks.push({w:2,id:e.id});}
+      });
+      if(!S.trueGot2){S.trueGot2=true;newUnlocks.push({w:2,id:99});}
+      checkGlobalAchs2();
+      save();
+      return (S.endings2.length+(S.trueGot2?1:0))-before;
+    },
+    msg:g=>g>0?('🌊 兑换成功！高中篇新解锁 '+g+' 项内容（含 🌊大结局）！'):'高中篇内容已全部拥有啦～'
+  },
+  'WJY-417':{
+    w:2,
+    run(){
+      if(!S.w2)S.w2=mkRun(8,FK2);
+      const before=S.endings2.length;
+      ENDINGS2.filter(e=>e.special).forEach(e=>{
+        if(!S.endings2.includes(e.id)){S.endings2.push(e.id);newUnlocks.push({w:2,id:e.id});}
+      });
+      checkGlobalAchs2();
+      save();
+      return S.endings2.length-before;
+    },
+    msg:g=>g>0?('📞 兑换成功！高中篇新解锁 '+g+' 个专属结局（🎫📞☔）· 417 通视频，他都记着'):'高中篇专属结局已全部拥有啦～'
+  },
+  'WJY-SUITCASE':{
+    w:2,
+    run(){
+      if(!S.w2)S.w2=mkRun(8,FK2);
+      const before=S.w2.album.filter(x=>x).length;
+      S.w2.album=Array(CH2.length).fill(1);
+      save();
+      return S.w2.album.filter(x=>x).length-before;
+    },
+    msg:g=>g>0?('🧳 兑换成功！高中篇回忆册点亮 '+g+' 张回忆卡 · 行李箱里装着这一年'):'高中篇回忆册已经全部点亮啦～'
+  },
+  'WJY-69':{
+    w:3,
+    run(){
+      if(!S.w3)S.w3=mkRun(6,FK3);
+      const before=S.endings3.length+(S.trueGot3?1:0);
+      ENDINGS3.forEach(e=>{
+        if(!S.endings3.includes(e.id)){S.endings3.push(e.id);newUnlocks.push({w:3,id:e.id});}
+      });
+      if(!S.trueGot3){S.trueGot3=true;newUnlocks.push({w:3,id:199});}
+      checkGlobalAchs3();
+      save();
+      return (S.endings3.length+(S.trueGot3?1:0))-before;
+    },
+    msg:g=>g>0?('🏠 兑换成功！终章篇新解锁 '+g+' 项内容（含 💒大结局）· 六十九平的宇宙，装下整个余生'):'终章篇内容已全部拥有啦～'
+  },
+  'WJY-27':{
+    w:3,
+    run(){
+      if(!S.w3)S.w3=mkRun(6,FK3);
+      const before=S.endings3.length;
+      ENDINGS3.filter(e=>e.special).forEach(e=>{
+        if(!S.endings3.includes(e.id)){S.endings3.push(e.id);newUnlocks.push({w:3,id:e.id});}
+      });
+      checkGlobalAchs3();
+      save();
+      return S.endings3.length-before;
+    },
+    msg:g=>g>0?('💫 兑换成功！终章篇新解锁 '+g+' 个专属结局（💫🌙）· 求婚词，他排练了 27 遍'):'终章篇专属结局已全部拥有啦～'
+  },
+  /* 跨周目收集码（按周目表分别遍历） */
+  'WJY-23':{
+    w:1,
+    run(){
+      if(!S.w2)S.w2=mkRun(8,FK2);
+      if(!S.w3)S.w3=mkRun(6,FK3);
+      unlockAch2Silent('w2start');unlockAch3Silent('w3start');
+      const before=S.ach.length+S.ach2.length+S.ach3.length;
+      ACHS.forEach(a=>unlockAchSilent(a.id));
+      ACHS2.forEach(a=>unlockAch2Silent(a.id));
+      ACHS3.forEach(a=>unlockAch3Silent(a.id));
+      save();
+      return (S.ach.length+S.ach2.length+S.ach3.length)-before;
+    },
+    msg:g=>g>0?('🏆 兑换成功！新解锁 '+g+' 项成就（三周目全制霸）· 417 通视频，见了 23 次'):'三周目成就已全部拥有啦～'
+  },
+  'WJY-365':{
+    w:1,
+    run(){
+      if(!S.w2)S.w2=mkRun(8,FK2);
+      if(!S.w3)S.w3=mkRun(6,FK3);
+      unlockAch2Silent('w2start');unlockAch3Silent('w3start');
+      const before=S.w1.album.filter(x=>x).length+S.w2.album.filter(x=>x).length+S.w3.album.filter(x=>x).length;
+      S.w1.album=Array(CH1.length).fill(1);
+      S.w2.album=Array(CH2.length).fill(1);
+      S.w3.album=Array(CH3.length).fill(1);
+      save();
+      return (S.w1.album.filter(x=>x).length+S.w2.album.filter(x=>x).length+S.w3.album.filter(x=>x).length)-before;
+    },
+    msg:g=>g>0?('📷 兑换成功！三本回忆册新点亮 '+g+' 张 · 一整
