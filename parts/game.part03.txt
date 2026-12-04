@@ -1,0 +1,405 @@
+44,143,177,.12)}
+#jumpModal .jrow:disabled{opacity:.45;cursor:not-allowed}
+#jumpModal .jrow.cur{border-color:var(--brand-2);background:rgba(244,143,177,.1)}
+#jumpModal .jtag{font-size:11px;flex:none;width:16px}
+#jumpModal .jback{display:block;width:100%;margin-top:8px;padding:9px;border-radius:10px;border:1px solid var(--card-brd);background:transparent;color:inherit;cursor:pointer}
+/* 反应视频 cut-in 小窗（V11.16，视频槽位填充后生效；空槽自动回退 WAAPI 动画） */
+#reactVidBox{position:fixed;left:14px;bottom:14px;width:min(180px,42vw);aspect-ratio:1/1;
+  border-radius:16px;overflow:hidden;z-index:60;pointer-events:none;opacity:0;visibility:hidden;
+  transform:translateY(14px) scale(.9);transition:opacity .28s ease,transform .28s cubic-bezier(.22,1,.36,1),visibility .28s;
+  box-shadow:0 10px 26px rgba(90,40,70,.28);border:2px solid rgba(244,143,177,.45);background:#fbe7f0}
+html.dark #reactVidBox{background:#2b1c28;border-color:rgba(244,143,177,.3)}
+#reactVidBox.on{opacity:1;visibility:visible;transform:translateY(0) scale(1)}
+#reactVidBox video{width:100%;height:100%;object-fit:cover;display:block}
+@media (prefers-reduced-motion:reduce){
+  #wjyBg{animation:none}
+  #wjyAura{animation:none}
+  #petals{display:none}
+  #glow i{animation:none}
+  #wkWave{display:none}
+  #btnAuto.on{animation:none}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+
+<div id="glow" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="wjyAura" aria-hidden="true"></div>
+<img id="wjyBg" alt="wjy" aria-hidden="true" draggable="false" decoding="async" referrerpolicy="no-referrer">
+
+<div id="app">
+
+  <section id="scr-title" class="screen active">
+    <h1>我 的 他</h1>
+    <div class="tag" id="titleTag">✏️ 名字 · 💘 wjy · 🗡️ 嘴硬一整年</div>
+    <div class="card">
+      <div class="profile">
+        初三开学那天，隔壁桌的男生捡起了我的笔袋。<br>
+        从九月到七月，这是一整年，<br>
+        关于「攻略 wjy」的漫长物语。<br>
+        而当中考把他送去了南方的重点高中——<b>故事，才讲到第二幕。</b><br><br>
+        <b>💘 攻略目标 · 档案</b><br>
+        姓名：<b>wjy</b>（转学生 → 南下的高中生 → 与你同住的人）<br>
+        一周目 · 攻略篇：<b>10 章</b> · 结局 <b id="endCount">16</b> + 🌟（专属 🧽🏮🌸）<br>
+        二周目 · 高中篇：<b>8 章</b> · 结局 <b id="endCount2">10</b> + 🌊（专属 🎫📞☔）<br>
+        终章 · 余生篇：<b>6 章</b> · 结局 <b id="endCount3">9</b> + 💒（专属 💫🌙）<br>
+        特殊路线：🗡️ 毒舌线 · 小心 💢 仇恨值过高
+      </div>
+      <div class="changelog">
+        <b>🛡️ V11.22 · 保护系统加强</b><br>
+        · 🟠 修复：存档码携带代数 g，杜绝导入后被旧镜像回滚<br>
+        · 🛡️ S11 CSP 内容安全策略 · S12 导入体积门禁（8MB）<br>
+        · 🛡️ S13 名字实时过滤 · S14 限速升级（累犯 300s）<br>
+        · 🛡️ S15 回溯前自动快照 · S16 全链代数一致<br>
+        · ✨ 章节回溯 ↩ · SHA-256 深度钢印 · 兑换码 16 枚 · WJY15 迁移码
+      </div>
+    </div>
+    <div class="progline" id="titleProg" aria-label="总达成率"></div>
+    <button class="btn primary" id="btnStart">开 始 攻 略</button>
+    <button class="btn" id="btnContinue">▶ 继续攻略</button>
+    <button class="btn" id="btnTrue">🌟 大结局 · 一整年的答案</button>
+    <button class="btn" id="btnWk">🌊 第二周目 · 高中篇（🔒 通关一周目解锁）</button>
+    <div style="display:flex;gap:10px">
+      <button class="btn" id="btnGallery" style="margin-right:0">📖 结局图鉴</button>
+      <button class="btn" id="btnAlbum" style="margin-left:0">📷 回忆册</button>
+    </div>
+    <button class="btn" id="btnSaveOpen">💾 存档码（导出 / 导入）</button>
+    <div class="backline">
+      <button id="btnBag">🎒</button>
+      <button id="btnAch">🏆</button>
+      <button id="btnSettings">⚙️</button>
+    </div>
+  </section>
+
+  <section id="scr-name" class="screen">
+    <div class="card">
+      <h1 style="font-size:20px;letter-spacing:3px">—— 输 入 你 的 名 字 ——</h1>
+      <div class="sub" style="text-align:center">
+        这个故事里的「你」叫什么名字？<br>
+        它会出现在 wjy 对你说的每一句话里 ✨<br>
+        （最多 8 个字，留空则显示为「我」）
+      </div>
+      <input class="namein" id="nameIn" maxlength="8" placeholder="我">
+      <button class="btn primary" id="btnNameOk">✓ 就叫这个名字，开始！</button>
+      <button class="btn" id="btnNameBack">← 返回</button>
+    </div>
+  </section>
+
+  <section id="scr-game" class="screen">
+    <div class="top">
+      <div style="display:flex;gap:5px;flex:none">
+        <button class="mini" id="btnHome">⌂</button>
+        <button class="mini" id="btnLog" title="剧情回顾（L）" aria-label="剧情回顾">📜</button>
+        <button class="mini" id="btnRollback" title="回到本章开头" aria-label="章节回溯">↩</button>
+        <button class="mini" id="btnJump" title="章节快进（依记录重建数值）" aria-label="章节快进">⏩</button>
+        <button class="mini" id="btnAuto" title="自动播放" aria-pressed="false">▶</button>
+      </div>
+      <div class="chlabel" id="chLabel">第1章</div>
+      <div class="chips" id="statChips">
+        <span id="stL" data-k="l">💗0</span><span id="stT" data-k="t">📖0</span>
+        <span id="stF" data-k="f">🔥0</span><span id="stP" data-k="p">🗡️0</span>
+        <span id="stH" data-k="h">💢0</span>
+      </div>
+      <button class="mini" id="btnSaveQuick">💾</button>
+    </div>
+    <div class="pbar"><i id="chProg"></i></div>
+    <div class="trend" id="trend"></div>
+    <div class="chsub" id="chSub"></div>
+    <div class="card story" id="storyCard">
+      <div id="storyBox"></div>
+      <div class="hint" id="hint">点击屏幕 / 空格 / 回车 继续 ▸</div>
+      <div id="choices"></div>
+    </div>
+  </section>
+
+  <section id="scr-ending" class="screen">
+    <div class="card" style="text-align:center">
+      <div class="sub" style="letter-spacing:4px">—— 结 局 ——</div>
+      <div class="bigicon" id="edIcon">💗</div>
+      <div class="ename" id="edName"></div>
+      <div class="edesc" id="edDesc"></div>
+      <div class="estats" id="edStats"></div>
+      <div class="enote" id="edNote"></div>
+    </div>
+    <button class="btn primary" id="btnRetry">再 攻 略 一 次</button>
+    <div style="display:flex;gap:10px">
+      <button class="btn" id="btnEGal" style="margin-right:0">📖 图鉴</button>
+      <button class="btn" id="btnEAlb" style="margin-left:0">📷 回忆册</button>
+    </div>
+    <button class="btn" id="btnESave">💾 存档码</button>
+    <div class="backline"><button id="btnETitle">← 返回标题</button></div>
+  </section>
+
+  <section id="scr-gallery" class="screen">
+    <div class="card">
+      <div class="sub" style="text-align:center;letter-spacing:3px">—— 结 局 图 鉴 ——</div>
+      <div class="tabs">
+        <button id="galTab1" class="on">💗 攻略篇</button>
+        <button id="galTab2">🌊 高中篇</button>
+        <button id="galTab3">🏠 终章篇</button>
+      </div>
+      <div class="progline" id="galleryProg"></div>
+      <div class="sub" id="galleryHint" style="text-align:center;font-size:12.5px"></div>
+      <div class="grid" id="galleryGrid"></div>
+    </div>
+    <div class="backline"><button id="btnGalTitle">← 返回标题</button></div>
+  </section>
+
+  <section id="scr-album" class="screen">
+    <div class="card">
+      <div class="sub" style="text-align:center;letter-spacing:3px">—— 回 忆 册 ——</div>
+      <div class="tabs">
+        <button id="albTab1" class="on">💗 攻略篇</button>
+        <button id="albTab2">🌊 高中篇</button>
+        <button id="albTab3">🏠 终章篇</button>
+      </div>
+      <div class="sub" style="text-align:center;font-size:12.5px">那 一 年<br>通过一章，点亮一张回忆卡</div>
+      <div class="progline" id="albumProg"></div>
+      <div class="grid" id="albumGrid"></div>
+    </div>
+    <div class="backline"><button id="btnAlbTitle">← 返回标题</button></div>
+  </section>
+
+  <section id="scr-ach" class="screen">
+    <div class="card">
+      <div class="sub" style="text-align:center;letter-spacing:3px">—— 💗 攻略篇 · 成 就 ——</div>
+      <div class="progline" id="achProg"></div>
+      <div class="grid" id="achGrid"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="sub" style="text-align:center;letter-spacing:3px">—— 📊 统 计 ——</div>
+      <div class="estats" id="statLine" style="font-size:13.5px"></div>
+    </div>
+    <div class="backline">
+      <button id="btnAchTo2">🌊 高中篇成就 →</button>
+      <button id="btnAchTitle">← 返回标题</button>
+    </div>
+  </section>
+
+  <section id="scr-ach2" class="screen">
+    <div class="card">
+      <div class="sub" style="text-align:center;letter-spacing:3px">—— 🌊 高中篇 · 成 就 ——</div>
+      <div class="progline" id="achProg2"></div>
+      <div class="grid" id="achGrid2"></div>
+    </div>
+    <div class="backline">
+      <button id="btnAch2To1">← 攻略篇成就</button>
+      <button id="btnAch2To3">🏠 终章篇成就 →</button>
+      <button id="btnAch2Title">← 返回标题</button>
+    </div>
+  </section>
+
+  <section id="scr-ach3" class="screen">
+    <div class="card">
+      <div class="sub" style="text-align:center;letter-spacing:3px">—— 🏠 终章篇 · 成 就 ——</div>
+      <div class="progline" id="achProg3"></div>
+      <div class="grid" id="achGrid3"></div>
+    </div>
+    <div class="backline">
+      <button id="btnAch3To2">← 高中篇成就</button>
+      <button id="btnAch3Title">← 返回标题</button>
+    </div>
+  </section>
+
+  <section id="scr-save" class="screen">
+    <div class="card">
+      <div class="sub" style="text-align:center;letter-spacing:3px">—— 💾 存 档 码 ——</div>
+      <div class="sub" style="text-align:center;font-size:12.5px">
+        进度 + 立绘 + 设置全部打包 ❤<br>
+        换设备或换浏览器后「导入」即可带走一切<br>
+        <b style="color:var(--brand-2)">导入会覆盖当前进度（导入前自动备份，可↩️恢复）。</b>
+      </div>
+      <button class="btn small" id="btnExport">📤 生成存档码（进度）</button>
+      <button class="btn small" id="btnExportAll">🧳 一键全量迁移码（进度 + 立绘 · 换浏览器必备）</button>
+      <textarea id="saveOut" readonly placeholder="点击上方按钮，生成存档码…"></textarea>
+      <button class="btn small" id="btnCopy">📋 复制存档码</button>
+      <textarea id="saveIn" placeholder="把存档码粘贴到这里，再点下方导入…（支持 WJY15 / WJY14 / 旧版存档码）"></textarea>
+      <button class="btn small" id="btnImport">📥 导入存档码</button>
+      <div id="saveGuard"></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn small" id="btnSnapshot" style="margin:0">📸 立即快照</button>
+        <button class="btn small" id="btnRestoreSnap" style="margin:0">↩️ 恢复快照</button>
+      </div>
+      <div class="backline"><button id="btnSaveClose">← 关闭</button></div>
+    </div>
+  </section>
+
+  <section id="scr-set" class="screen">
+    <div class="card">
+      <div class="sub" style="text-align:center;letter-spacing:3px">—— ⚙️ 设 置 ——</div>
+      <div class="setrow">
+        <div class="setlab">🎨 主题</div>
+        <div class="seg" id="segTheme">
+          <button data-v="auto">🌗 跟随系统</button>
+          <button data-v="light">☀️ 浅色</button>
+          <button data-v="dark">🌙 深色</button>
+        </div>
+      </div>
+      <div class="setrow">
+        <div class="setlab">⌨️ 打字速度</div>
+        <div class="seg" id="segSpeed"></div>
+      </div>
+      <div class="setrow">
+        <div class="setlab">▶️ 自动播放</div>
+        <div class="seg" id="segAuto">
+          <button data-v="1">开</button><button data-v="0">关</button>
+        </div>
+      </div>
+      <div class="setrow">
+        <div class="setlab">⏳ 自动播放间隔</div>
+        <div class="seg" id="segAutoSpd">
+          <button data-v="2">🐢 慢</button>
+          <button data-v="1">✈️ 标准</button>
+          <button data-v="0.5">🚀 快</button>
+          <button data-v="0.25">⚡ 极速</button>
+        </div>
+      </div>
+      <div class="setrow">
+        <div class="setlab">📳 震动反馈</div>
+        <div class="seg" id="segVib">
+          <button data-v="1">开</button><button data-v="0">关</button>
+        </div>
+      </div>
+      <div class="setrow">
+        <div class="setlab">🖼️ 立绘透明度</div>
+        <input type="range" class="setrange" id="rngArt" min="0" max="80" step="5">
+      </div>
+      <div class="setrow">
+        <div class="setlab">🏷️ 选项数值提示</div>
+        <div class="seg" id="segHint">
+          <button data-v="1">显示</button><button data-v="0">隐藏</button>
+        </div>
+      </div>
+      <div class="setrow">
+        <div class="setlab">🔮 走向提示</div>
+        <div class="seg" id="segTrend">
+          <button data-v="1">开</button><button data-v="0">关</button>
+        </div>
+      </div>
+      <div class="sub" style="margin-top:16px;letter-spacing:2px;text-align:center">—— 🎟️ 兑 换 码 ——</div>
+      <div class="sub" id="redeemCount" style="text-align:center;font-size:12.5px"></div>
+      <input class="redeemin" id="redeemIn" maxlength="64" placeholder="输入兑换码" autocomplete="off">
+      <button class="btn small" id="btnRedeem">🎟️ 兑 换</button>
+      <div class="tips">共 16 枚：周目专属 10 枚 · 跨周目收集 6 枚<br>设置会自动保存到本设备</div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="sub" style="text-align:center;letter-spacing:3px">—— 🖼️ 立 绘 管 理 ——</div>
+      <div class="sub" id="artStatus" style="text-align:center;font-size:13px"></div>
+      <div class="tips" style="margin-top:4px">
+        立绘采用<b>四重兜底</b>：本地缓存 + IndexedDB + Cache API + 剪影占位，<br>
+        任一层被清理可恢复；展示链从最近可用源起步，环形试遍全部源后才落剪影，永不空白。
+      </div>
+      <button class="btn small" id="btnArtArchive">📥 归档当前立绘（永久保存）</button>
+      <button class="btn small" id="btnArtPick">📤 从本机选择图片</button>
+      <button class="btn small" id="btnArtReset">🗑 恢复默认立绘</button>
+      <button class="btn small" id="btnArtCheck">🧪 立绘体检（三层自检 · 修复镜像）</button>
+      <div class="sub" style="margin-top:14px;letter-spacing:2px;text-align:center;font-size:12.5px">—— 立绘码（跨设备）——</div>
+      <button class="btn small" id="btnArtExport">📤 生成立绘码</button>
+      <textarea id="artOut" readonly placeholder="点击上方按钮，生成立绘码…"></textarea>
+      <button class="btn small" id="btnArtCopy">📋 复制立绘码</button>
+      <textarea id="artIn" placeholder="粘贴立绘码（data:image… 或图片链接）"></textarea>
+      <button class="btn small" id="btnArtImport">📥 导入立绘码</button>
+      <input type="file" id="artFile" accept="image/*" style="display:none">
+    </div>
+    <div class="backline"><button id="btnSetClose">← 关闭</button></div>
+  </section>
+
+</div>
+
+<div id="logModal" role="dialog" aria-modal="true" aria-label="剧情回顾">
+  <div class="lm-card">
+    <div class="lm-head">
+      <span class="lm-t">📜 剧情回顾</span>
+      <span style="flex:1"></span>
+      <button class="mini" id="btnLogExport" title="导出剧情日志为 txt" aria-label="导出日志">⬇</button>
+      <button class="mini" id="btnLogClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="lm-body" id="logBody"></div>
+    <div class="lm-foot">本次打开页面内的对话记录 · 最多保留 150 条 · L 键开关</div>
+  </div>
+</div>
+
+<div id="chCard" role="status" aria-live="polite">
+  <div class="cc-inner">
+    <div class="cc-num">第 1 章</div>
+    <div class="cc-line"></div>
+    <div class="cc-time">九月 · 开学第一天</div>
+    <div class="cc-title">捡起来的笔袋</div>
+  </div>
+  <div class="cc-skip">轻触任意处跳过 ▸</div>
+</div>
+
+<div id="wkWave" aria-hidden="true">
+  <div class="wb"></div>
+  <div class="wl"><div class="wl-e"></div><div class="wl-t"></div></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ═══════════ 基础 ═══════════ */
+const $=s=>document.querySelector(s);
+const KEY='wjy_v3_save';
+/* ★ S12：导入体积门禁（防粘贴巨串内存 DoS） */
+const IMPORT_MAX=8388608;
+/* ★ V11.12 修复：导入无校验和警示位 / 代数门禁旁路 / 本窗最后写入指纹 / tainted 启动保护 */
+let IMPORT_UNSIGNED=false,G_GUARD_BYPASS=false,LAST_WROTE_RAW=null,TAINTED_BOOT=false;
+
+/* ═══════════ 基础环境块 ═══════════ */
+const RMQ=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)'))||null;
+const reduced=()=>!!(RMQ&&RMQ.matches);
+
+/* 三态主题系统 */
+const COLOR_MQ=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)'))||null;
+const META_TC=document.querySelector('meta[name="theme-color"]');
+const THEMES=['auto','light','dark'];
+function effectiveDark(){
+  const t=S&&S.set&&S.set.theme;
+  if(t==='dark')return true;
+  if(t==='light')return false;
+  return !!(COLOR_MQ&&COLOR_MQ.matches);
+}
+function syncThemeColor(){
+  if(META_TC)META_TC.setAttribute('content',
+    document.documentElement.classList.contains('dark')?'#2b1c28':'#fdeef6');
+}
+function applyTheme(){
+  document.documentElement.classList.toggle('dark',effectiveDark());
+  syncThemeColor();
+  try{localStorage.setItem(THEME_KEY,(S&&S.set&&THEMES.includes(S.set.theme))?S.set.theme:'auto');}catch(e){}
+}
+if(COLOR_MQ){
+  if(COLOR_MQ.addEventListener)COLOR_MQ.addEventListener('change',applyTheme);
+  else if(COLOR_MQ.addListener)COLOR_MQ.addListener(applyTheme);
+}
+
+/* 高频 DOM 缓存 */
+const E={};
+['wjyBg','toast','btnAuto','stL','stT','stF','stP','stH','chLabel','chSub','chProg','trend',
+ 'storyBox','choices','hint','storyCard','edIcon','edName','edDesc','edStats','edNote',
+ 'galleryGrid','galleryProg','galleryHint','albumGrid','albumProg','achGrid','achProg','statLine','titleProg',
+ 'achGrid2','achProg2','achGrid3','achProg3',
+ 'saveOut','saveIn','artOut','artIn','artStatus','redeemIn','nameIn',
+ 'endCount','endCount2','endCount3','titleTag','redeemCount','rngArt',
+ 'segSpeed','segVib','segHint','segTrend','segTheme','segAuto','segAutoSpd',
+ 'galTab1','galTab2','galTab3','albTab1','albTab2','albTab3',
+ 'logModal','logBody'
+].forEach(id=>{E[id]=document.getElementById(id);});
+const SCREENS={};
+document.querySelectorAll('.screen').forEach(x=>{SCREENS[x.id.slice(4)]=x;});
+const storyBox=E.storyBox,choicesEl=E.choices,hintEl=E.hint,storyCard=E.storyCard;
+
+/* ═══════════ 存档钢印系统（S1 同步指纹 + S7 SHA-256 深度钢印）═══════════ */
+const SIG_KEY='wjy_v3_sig';
+const SIG2_KEY='wjy_v3_sig2';
+function wfy(str){
+  let h1=0x811c9dc5,h2=0x01935a71,len=str.length,i;
+  for(i=0;i<len;i++){
+    const c=str.charCodeAt(i);
+    h1^=c;h1=Math.imul(h1,0x01000193);
+    h2^=(c+((i&31)<<3));h2=Math.imul(h2,0x85ebca6b);
+  }
+  h1^=h1>>>15;h1=Math.imul(h1,0x2545f491)
