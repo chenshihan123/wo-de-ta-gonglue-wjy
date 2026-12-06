@@ -496,7 +496,7 @@ function verifyArtDataUrl(b64){
     let mime=null,head='';
     try{
       if(!b64||typeof b64!=='string'||b64.length>ART_MAX_B64){res(false);return;}
-      const m=/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+\/=\s]+)$/i.exec(b64);
+      const m=/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/i.exec(b64);
       if(!m){res(false);return;}
       mime=m[1].toLowerCase();
       const ci=b64.indexOf(',');
