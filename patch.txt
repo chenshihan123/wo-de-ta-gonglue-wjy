@@ -1,0 +1,26 @@
+wjy-patch-v1
+<<<OLD
+<title>我的他 · 攻略 wjy V11.22</title>
+>>>NEW
+<title>我的他 · 攻略 wjy V11.23</title>
+<<<OLD
+<b>🛡️ V11.22 · 保护系统加强</b><br>
+>>>NEW
+<b>✨ V11.23 · 分享卡与快捷速度</b><br><br>· 📸 结局页「生成分享卡」（canvas 绘制 · 一键保存 PNG）<br>· ⚡ 游戏屏工具栏打字速度一键循环（瞬间→快→标准→慢）<br>
+<<<OLD
+<button class="mini" id="btnAuto" title="自动播放" aria-pressed="false">▶</button>
+>>>NEW
+<button class="mini" id="btnAuto" title="自动播放" aria-pressed="false">▶</button><button class="mini" id="btnSpd" title="打字速度（循环切换）" aria-label="打字速度">⚡</button>
+<<<OLD
+<button class="btn primary" id="btnRetry">再 攻 略 一 次</button>
+>>>NEW
+<button class="btn" id="btnShare">📸 生成分享卡</button><button class="btn primary" id="btnRetry">再 攻 略 一 次</button>
+<<<OLD
+const wk=wkIn||S.wk;
+>>>NEW
+let __lastEnding=null;const wk=wkIn||S.wk;try{__lastEnding={id,wk};}catch(e){}
+<<<OLD
+B('btnRetry',()=>{if(!document.getElementById('scr-ending').classList.contains('active'))return;resetRun();startChapter(1);});
+>>>NEW
+function wrapTextC(x,text,cx,y,maxW,lh){const chars=[...String(text)];let line='';let yy=y;for(const ch of chars){if(x.measureText(line+ch).width>maxW){x.fillText(line,cx,yy);line=ch;yy+=lh;}else line+=ch;}if(line)x.fillText(line,cx,yy);return yy;}function drawShareCard(){try{const le=__lastEnding;if(!le){toast('请先解锁一个结局');return;}const list=le.wk===3?ALL3:le.wk===2?ALL2:ALL1;const e=list.find(x=>x.id===le.id);if(!e){toast('结局数据缺失');return;}const c=document.createElement('canvas');c.width=720;c.height=960;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,720,960);g.addColorStop(0,'#ffe9f0');g.addColorStop(.5,'#fff8f1');g.addColorStop(1,'#fde7f3');x.fillStyle=g;x.fillRect(0,0,720,960);x.strokeStyle='rgba(244,167,189,.6)';x.lineWidth=2;x.strokeRect(24,24,672,912);x.textAlign='center';x.fillStyle='#c2456a';x.font='bold 34px serif';x.fillText('我 的 他 · 攻 略 wjy',360,110);x.font='16px serif';x.fillStyle='#b58a9b';x.fillText((le.wk===3?'💒 终章篇':le.wk===2?'🌊 高中篇':'💗 攻略篇')+' · 结局收藏卡',360,150);x.font='100px serif';x.fillText(e.icon,360,310);x.fillStyle='#d4577e';x.font='bold 38px serif';x.fillText(e.name,360,390);x.font='18px serif';x.fillStyle='#5b3a4a';const endY=wrapTextC(x,e.desc,360,445,560,30);const run=le.wk===3?S.w3:le.wk===2?S.w2:S.w1;const st=(run&&run.stats)||{l:0,t:0,f:0,p:0,h:0};const rows=[['💗 心动',st.l],['📖 默契',st.t],['🔥 热血',st.f],['🗡️ 毒舌',st.p],['💢 仇恨',st.h]];let by=Math.max(endY+40,600);x.textAlign='left';rows.forEach(([lab,v])=>{x.fillStyle='#7d5262';x.font='15px serif';x.fillText(lab,110,by+14);x.fillStyle='rgba(244,167,189,.25)';x.fillRect(210,by,320,14);x.fillStyle='#f27ba9';x.fillRect(210,by,320*Math.min(v,30)/30,14);x.fillStyle='#5b3a4a';x.font='bold 13px serif';x.fillText(String(v),540,by+13);by+=34;});x.textAlign='center';x.fillStyle='#9a6f80';x.font='16px serif';x.fillText((S.name||'我')+' · '+new Date().toLocaleDateString('zh-CN'),360,900);const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='wjy-结局卡-'+e.name+'-'+Date.now()+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove();}catch(_){}},400);toast('📸 分享卡已生成并保存');vib([30,60,30]);}catch(e){toast('生成失败：'+(e&&e.message||e));}}function cycleSpeed(){const order=[0,12,26,45];const idx=order.indexOf(S.set.speed);const next=order[(idx+1+order.length)%order.length];S.set.speed=next;save();toast('⌨️ 打字速度：'+(next===0?'⚡ 瞬间':next===12?'🚀 快':next===26?'✈️ 标准':'🐢 慢'));vib(10);}B('btnSpd',e=>{e.stopPropagation();cycleSpeed();});B('btnShare',e=>{e.stopPropagation();drawShareCard();});B('btnRetry',()=>{if(!document.getElementById('scr-ending').classList.contains('active'))return;resetRun();startChapter(1);});
+###END
