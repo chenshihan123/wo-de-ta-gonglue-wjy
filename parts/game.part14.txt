@@ -6,7 +6,7 @@ const VIDEO_MAX_B64=6291456;   /* 单个反应视频 base64 上限 6MB */
 function verifyVideoDataUrl(v){
   try{
     if(!v||typeof v!=='string'||v.length>VIDEO_MAX_B64)return false;
-    const m=/^data:video\/(mp4|webm);base64,([A-Za-z0-9+\/=\s]+)$/i.exec(v);
+    const m=/^data:video\/(mp4|webm);base64,([A-Za-z0-9+/=\s]+)$/i.exec(v);
     if(!m)return false;
     const ci=v.indexOf(',');
     const head=v.slice(ci+1,ci+16).replace(/\s/g,'');
