@@ -1,0 +1,110 @@
+BOOT&&BOOT.raw)||null;
+const LEGACY_MID=(S.flags===undefined&&(S.ch>1||S.commit>0));
+let IMPORTED_LEGACY_MID=false;
+
+function migrateSaveShape(){
+  if(S.w1)return;
+  let chIn,commitIn,albumIn;
+  if(S.layout!==2){
+    const rr=remapOld(S.ch,S.commit,S.album);
+    chIn=rr.ch;commitIn=rr.commit;albumIn=rr.album;S.layout=2;
+  }else{
+    chIn=Math.min(Math.max(S.ch||1,1),10);
+    commitIn=Math.min(Math.max(S.commit||0,0),10);
+    albumIn=(Array.isArray(S.album)?S.album:[]).slice(0,10);
+  }
+  S.w1={ch:chIn,stats:S.stats||{l:0,t:0,f:0,p:0,h:0},
+    album:albumIn,commit:commitIn,commitReply:S.commitReply||'',
+    finished:!!S.finished,flags:S.flags||{}};
+  FK1.forEach(k=>{S.w1.flags[k]=S.w1.flags[k]?1:0;});
+  S.w2=null;S.w3=null;S.wk=1;
+  if(!Array.isArray(S.endings2))S.endings2=[];
+  if(!Array.isArray(S.endings3))S.endings3=[];
+  S.trueGot2=false;S.trueGot3=false;
+  if(!Array.isArray(S.ach2))S.ach2=[];
+  if(!Array.isArray(S.ach3))S.ach3=[];
+  delete S.ch;delete S.stats;delete S.album;
+  delete S.commit;delete S.commitReply;delete S.finished;delete S.flags;
+  save();
+}
+
+/* 三周目感知 */
+function R(){return S.wk===3?(S.w3||(S.w3=mkRun(6,FK3))):S.wk===2?(S.w2||(S.w2=mkRun(8,FK2))):S.w1;}
+function CW(){return S.wk===3?CH3:S.wk===2?CH2:CH1;}
+function FK_OF(){return S.wk===3?FK3:S.wk===2?FK2:FK1;}
+
+let phase='idle',beatQueue=[],beatDone=null,skipFn=null;
+let session=0;
+let trueMode=false;
+let nameForResume=false;
+let newUnlocks=[];
+let chCardOn=false;
+let galTab=1,albTab=1;
+let runLog=[],logOpen=false,autoT=null,lastBeat='';
+let deepWarnT=0;
+
+function save(){
+  S.g=((S.g||0)+1);
+  let raw=null;
+  try{raw=JSON.stringify(S);}catch(e){return;}
+  /* ★ V11.12 修复H2：tainted 启动（钢印不符且无可用快照）期间不写主档、不重盖双印，
+     防止被篡改数据经 save() 获得"合法"钢印（洗白）；进度仅镜像保护，用户点击任意处确认后恢复写入 */
+  if(TAINTED_BOOT){
+    mirrorSaveSoon();
+    return;
+  }
+  /* ★ V11.12 修复H3：跨窗代数门禁——主档内容不是本窗最后写入、且其代数 ≥ 本次将写入的代数，
+     说明另一窗口保存了不落后于本窗的进度：拒绝覆盖（防旧档回退），仅镜像保住本窗进度 */
+  if(!G_GUARD_BYPASS){
+    try{
+      const stored=localStorage.getItem(KEY);
+      if(stored&&stored!==LAST_WROTE_RAW){
+        const po=parseSave(stored);
+        if(po&&((+po.g||0)>=(+S.g||0))){
+          seceLog('xatab','代数门禁·拒写(g'+(+po.g||0)+'≥g'+(+S.g||0)+')');
+          toast('🛡️ 检测到另一窗口已保存更新进度，本窗口写入已暂停——请刷新页面载入最新进度（当前进度未丢失，可先导出存档码）',true);
+          mirrorSaveSoon();
+          return;
+        }
+      }
+    }catch(e){}
+  }
+  let ok=true;
+  try{localStorage.setItem(KEY,raw);}
+  catch(e){ok=false;}
+  if(!ok){
+    if(!saveWriteWarned){
+      saveWriteWarned=true;
+      toast('⚠️ 本机存储空间不足，进度可能未保存！请尽快导出存档码备份',true);
+    }
+    mirrorSaveNow();
+    return;
+  }
+  try{
+    const back=localStorage.getItem(KEY);
+    if(back!==raw){
+      try{localStorage.setItem(KEY,raw);}catch(e){}
+      const back2=localStorage.getItem(KEY);
+      if(back2!==raw){
+        if(!saveWriteWarned){
+          saveWriteWarned=true;
+          toast('⚠️ 本机存储写入校验失败，请立即导出存档码备份！',true);
+        }
+        mirrorSaveNow();
+        return;
+      }
+    }
+  }catch(e){}
+  /* ★ S1+S7：落盘同时盖双层钢印 */
+  writeSig(raw);
+  writeSig2(raw);
+  /* ★ V11.12 修复H3：更新本窗写入指纹（代数门禁比对基准） */
+  LAST_WROTE_RAW=raw;
+  mirrorSaveSoon();
+}
+function sub(t){return String(t).replace(/%n/g,S.name||'我');}
+/* ★ V11.9：统一名字清洗（S9 控制字符 + Zalgo 组合附加符 + 8 字截断） */
+function sanitizeName(v){
+  return String(v||'')
+    .replace(/[\u0000-\u001F\u007F]/g,'')
+    /* ★ V1
