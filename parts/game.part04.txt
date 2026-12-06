@@ -534,3 +534,4 @@ function exportLog(){
   try{
     const wkName=S.wk===3?'终章篇':S.wk===2?'高中篇':'攻略篇';
     const head='《我的他 · 攻略 wjy》剧情日志\n'
+      +
