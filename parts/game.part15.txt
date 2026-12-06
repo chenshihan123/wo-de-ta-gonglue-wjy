@@ -10,7 +10,7 @@ function jumpToChapter(n){
   for(let i=0;i<n-1;i++){if(r.path[i]<0){toast('前置章节缺少选择记录，暂无法快进');return;}}
   if(r.ch===n&&!r.finished&&r.commit===0){toast('已在第'+n+'章');return;}
   try{snapshotSave('跳章前');}catch(e){}
-  /* 重放 1..n-1 章选择（与 chooseChapter 同一套鈳制，确保数值一致） */
+  /* 重放 1..n-1 章选择（与 chooseChapter 同一套钳制，确保数值一致） */
   r.stats={l:0,t:0,f:0,p:0,h:0};
   r.flags={};FK_OF().forEach(k=>{r.flags[k]=0;});
   r.album=Array(len).fill(0);
