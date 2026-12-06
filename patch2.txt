@@ -1,0 +1,18 @@
+wjy-patch-v1
+<<<OLD
+<div class="progline" id="titleProg" aria-label="总达成率"></div>
+>>>NEW
+<div class="progline" id="titleProg" aria-label="总达成率"></div><div class="changelog" id="dailyLine" style="text-align:center;font-size:13.5px;color:var(--ink-2)">📅 今日一句</div>
+<<<OLD
+function refreshTitle(){
+>>>NEW
+const DAILY_QUOTES=['「同桌之间，需要理由吗？」','「排名会变，同桌不变。」','「光圈很小，小到肩膀不得不靠得很近。」','「黑板写不下了。剩下的，在心里。」','「橡皮共用可以，答案不行。」','「我等着。陪你跑到毕业。」','「有些话，一年只发一次。」','「飞机我收下了，答案呢？」','「旧是旧，但比某些人的嘴新。」','「排到了。你的一号，终身有效。」','「我数过，你一共路过我 217 次。」','「怼过我 43 次——我都记着呢。」','「417 通视频，每一通都舍不得先挂。」','「距离只是地图上的数字。」','「这次换我，奔向你。」','「先把话说完，我再说我那句。」','「往后的每一站，不管多远——我们一起坐。」','「戒指我戴上了，往后每一年的七夕，我都续费。」','「我连你挤牙膏的方式都觉得可爱。」','「赌注是你啊。输不起的局，谁敢轻举妄动。」','「求婚词排练了二十七遍，心跳是现场直播。」','「行李箱里装着这一年，和下一年的门票。」','「六十九平的宇宙，装得下所有以后。」','「未完待续——因为余生，每天都在续写。」'];function renderDaily(){try{const el=document.getElementById('dailyLine');if(!el)return;const d=new Date();el.textContent='📅 今日一句 · '+DAILY_QUOTES[(d.getMonth()*31+d.getDate())%DAILY_QUOTES.length];}catch(e){}}function refreshTitle(){
+<<<OLD
+E.endCount.textContent=ENDINGS.length;
+>>>NEW
+E.endCount.textContent=ENDINGS.length;renderDaily();
+<<<OLD
+function sanitizeName(v){
+>>>NEW
+function sanitizeName(v){try{return [...String(v||'').replace(/[\u0000-\u001F\u007F\u200B-\u200D\uFEFF\u00AD\u2060\u0300-\u036F]/g,'').trim()].slice(0,8).join('');}catch(e){return String(v||'').slice(0,8);}}function _legacySanitize(v){
+###END
