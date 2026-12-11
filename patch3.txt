@@ -1,0 +1,6 @@
+wjy-patch-v1
+<<<OLD
+<div class="changelog" id="dailyLine" style="text-align:center;font-size:13.5px;color:var(--ink-2)">📅 今日一句</div>
+>>>NEW
+<div class="changelog" id="dailyLine" style="text-align:center;font-size:13.5px;color:var(--ink-2)">📅 今日一句</div><div class="changelog"><b>⌨️ 操作指令</b><br>· 空格 / 回车：推进对话 · 数字 1-9：快速选择<br>· L：剧情回顾 · A：自动播放 · R：回溯本章 · ⏩/⏩跳章 · Esc：关闭弹窗<br>· ⚡：打字速度循环 · ▶：自动播放开关（游戏屏工具栏）</div>
+###END
