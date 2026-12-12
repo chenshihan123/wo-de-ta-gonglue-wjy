@@ -8,6 +8,12 @@
 
 > 「我的他」是一个关于陪伴、误解、错过与重逢的故事：从初三教室到异地高中，再到七年后的终章。
 
+## 🧪 测试
+
+```bash
+node tests/verify_endings.js   # 全结局 BFS 穷举：可达性 / 幽灵 id / 动作映射审计
+```
+
 ## 📦 历史版本归档
 
 V11.12 → V11.22 共 11 个历史版本完整包已归档在 [`releases/`](releases/) 目录（每个为 zip，含 index.html 与修复说明，下载解压即可游玩对应版本）。版本变化见 [CHANGELOG.md](CHANGELOG.md)。

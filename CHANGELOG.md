@@ -96,3 +96,10 @@
 - **新增 endingAct(id,wk) 统一映射函数**：TRUE→heart、低落→duck、欢呼→leap、其他→blush，结局页/图鉴/自动触发三处共用
 - 🔧 **B7 修复**：V11.25 将心动选项动作从 nod 升级为 heart 后，V11.16 内嵌心动视频 cut-in 失效（ART_REACT_VIDEOS 仅 nod 有视频）——heart 现复用 nod 视频通道，视频与 CSS 动画双通道恢复
 - V11.26 SHA256: 7367370bcc90fdb3c44982881d8c70e19c541e5d8bbc294d096384ed6ba26034
+
+## V11.26a · 2026-12-12 🧪 全结局穷举验证
+
+- 新增 `tests/verify_endings.js`：从游戏源码同源提取章节/判定函数，BFS+状态记忆化穷举三周目全部选项组合
+- **结论：38/38 结局全部可达**（W1 16+TRUE · W2 10+TRUE · W3 9+TRUE），无幽灵 id，endingAct 动作映射全覆盖，CHEER/IC_FALL 引用集合有效
+- id=11 为设计跳号；SUFFIX 表确认为死代码路径（运行时恒 k=null）
+- 本轮 bug 审计无新发现（B7 已于 V11.26 修复）
