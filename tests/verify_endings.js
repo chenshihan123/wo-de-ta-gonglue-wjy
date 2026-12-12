@@ -1,10 +1,3 @@
-#!/usr/bin/env node
-/* ============================================================
- * 《我的他 · 攻略 wjy》全结局穷举验证器（V11.26）
- * 用法：node tests/verify_endings.js
- * 验证：38 结局可达性 / 幽灵 id / endingAct 覆盖 / 引用集合有效性
- * 提取自游戏源码的数据与判定函数，与游戏逻辑严格同源。
- * ============================================================ */
 const CH1=[
 {n:1,time:'九月 · 开学第一天',title:'捡起来的笔袋',
  story:['开学第一天，我的笔袋被走廊的人潮撞翻在地。',
@@ -394,6 +387,9 @@ const IC_FALL=[5,7,10];
 const IC_FALL2=[4,9,10];
 const IC_FALL3=[5,6];
 const VALID_END_IDS=ENDINGS.map(e=>e.id);
+const FK1=['eraser','midnight','sakura'];
+const FK2=['ticket','video','umbrella'];
+const FK3=['home','ring'];
 SUFFIX=[];
 (function(){
   SUFFIX[CH1.length]=new Set(['0,0,0']);
@@ -471,7 +467,46 @@ function computeEnding3(s){
 const ALL1=[...ENDINGS,TRUE_END];
 const ALL2=[...ENDINGS2,TRUE_END2];
 const ALL3=[...ENDINGS3,TRUE_END3];
-/* ============ 全结局穷举 + 审计（V11.26）============ */
+const TRUE_STORY=[
+'集齐全部结局的瞬间，日历哗啦啦翻回了九月。',
+'「这一次，换我不留退路了。」——wjy',
+'六月九日，晴。风把毕业歌吹得很远、很远。',
+'他在校门口等你，手里拿着一只旧的笔袋。',
+'「我数过了，」他说，「这一年，你一共路过我 217 次，怼过我 43 次——我都记着呢。」',
+'「所以这一次——换我先问。」'];
+const TRUE_CHOICES=[
+{t:'点头。我听。',reply:'他深吸一口气，世界安静下来。'},
+{t:'先别问——这次让我先说',reply:'他愣了一下，然后笑了：「好。你说，我等。」'}];
+const TRUE_FINAL=[
+'他说：「我喜欢你。从九月那只笔袋，到七月的风，整整一年。」',
+'从九月到七月，这是一整年——',
+'关于「攻略 wjy」的物语，终于在今天，把「攻略」两个字，写成了「我们」。'];
+const TRUE2_STORY=[
+'行李箱的轮子上，还沾着一路的风尘。',
+'「这一年，」他说，「我们一共打了 417 通视频，见了 23 次。」',
+'「每次送你进站，我都多看一眼。就一眼——多看我怕走不动。」',
+'「所以今天，我想把『等一个假期』，改成『等一辈子』。」'];
+const TRUE2_CHOICES=[
+{t:'「那你问。」',reply:'他站得笔直，像初一升旗那天一样郑重。车站的广播在头顶响，他的声音比广播还清晰。'},
+{t:'「先等等——换我先说。」',reply:'他愣住，然后笑了：「好，你说。我们都等一年了，不差这一分钟。」'}];
+const TRUE2_FINAL=[
+'他说：「往后的每一站，不管多远——我们一起坐。」',
+'从站台的第一张车票，到今天的一生的答案，',
+'第二周目的物语，终于把「异地」两个字，写成了一个「家」。'];
+const TRUE3_STORY=[
+'戒指戴上后的第一个清晨，阳光落在新家的白墙上。',
+'「接下来去哪？」他问，一边煎蛋一边回头看你。',
+'「回学校啊。」你说，「用假期，回那间教室。」',
+'教室里，你们当年的座位空着。阳光落在课桌上，像七年前的样子。',
+'「其实那天，」他忽然说，「我在笔袋里塞了一张纸条。」',
+'「什么都没写。因为我怕写了，连朋友都做不成。」'];
+const TRUE3_CHOICES=[
+{t:'「现在补写。我等着。」',reply:'他借了讲台上的粉笔，在黑板上写下一行字——写了七年的一句话。'},
+{t:'「不用写了。我们本身就是答案。」',reply:'他笑着红了眼眶：「好。那就把答案，活成一辈子。」'}];
+const TRUE3_FINAL=[
+'黑板上那行字，据说被值日生永远留了下来。',
+'从九月的笔袋，到七月的戒指，',
+'「攻略 wjy」的物语迎来了终章——而真正的答案，从今天起，用余生作答。'];/* ============ 全结局穷举 + 审计（V11.26）============ */
 const S={wk:1,w1:{flags:{}},w2:{flags:{}},w3:{flags:{}},endings:[],endings2:[],endings3:[],trueGot:false,trueGot2:false,trueGot3:false};
 
 function bfs(CH,compute,sref){
@@ -544,11 +579,13 @@ console.log('TRUE_END id:',TRUE_END.id,'| ALL1 长度:',ALL1.length,'| ALL2:',AL
 console.log('总结局数:',ALL1.length+ALL2.length+ALL3.length);
 // 幽灵 slot：所有结局 id 在 ALL 中可定位
 function endingSlot(id,wk){const list=wk===3?ALL3:wk===2?ALL2:ALL1;const i=list.findIndex(x=>x.id===id);return i>=0?(i+1):id;}
-[[15,1],[99,2],[199,3],[1,1],[10,1],[5,2],[7,2],[9,3],[4,3]].forEach(([id,wk])=>{
+[[15,1],[99,2],[199,3],[1,1],[10,1],[12,1],[5,2],[7,2],[9,3],[4,3]].forEach(([id,wk])=>{
   const sl=endingSlot(id,wk);
-  if(sl===id&&id!==199&&id!==99&&id!==15)console.log('❌ endingSlot 定位失败:',id,wk);
+  const list=wk===3?ALL3:wk===2?ALL2:ALL1;
+  const ok=sl>=1&&sl<=list.length&&list[sl-1].id===id;
+  if(!ok)console.log('❌ endingSlot 定位失败:',id,'wk'+wk,'slot='+sl);
 });
-console.log('endingSlot 抽样定位: ✅');
+console.log('endingSlot 抽样定位: ✅（slot 与 ALL 列表严格对应）');
 // 状态空间规模
 console.log('穷举状态数: W1=',CH1.length,'章 · W2=',CH2.length,'章 · W3=',CH3.length,'章');
 console.log();
@@ -556,7 +593,3 @@ console.log('====== 审计汇总 ======');
 let bugs=0;
 report.forEach(r=>{bugs+=r.ghosts.length+r.missed.length+r.actBad.length+r.badCheer.length+r.badFall.length;});
 console.log(bugs===0?'✅ 全部 38 个结局可达、无幽灵 id、动作映射全覆盖、引用集合有效':'❌ 发现 '+bugs+' 项异常');
-
-/* ===== id 跳号说明 ===== */
-console.log('ℹ️  id=11 为设计跳号（图鉴 slot 按索引计算，无影响）');
-console.log('ℹ️  SUFFIX 表为历史遗留死代码路径（运行时恒 k=null，e5Reachable 直接放行）');

@@ -112,3 +112,11 @@
 - **%n 名字模板**：sub() 替换逻辑覆盖全部文本通道（reply/story），3 处 reply + 多处 story 均正常
 - 新增 `tests/verify_choices.js` 全选项审计脚本
 - V11.27 SHA256: 4b569ae35c286c971f0f25e75f23373ef401e45d99298d777786e38d2f12f60c
+
+## V11.28 · 2026-12-12 🛡️ 安全加固
+
+- **G1 set 白名单重建**：导入存档时 set 配置改为 8 个已知键逐键类型校验+clamp 重建——外来键不再入档（修复存档膨胀攻击面：畸形码可经 o.set 塞入任意体积键值并持久化到 localStorage），类型校验前置（原依赖 migrate 后置兜底，现双层防御）
+- **漏洞审计全谱**：14 处 innerHTML 全 textContent 架构（无用户数据注入）✓ · 无 eval/new Function ✓ · importPayload 白名单重建无原型污染面 ✓ · 立绘四层校验（image/ 前缀+长度门禁+FNV+魔数）✓ · redemLog 白名单规范化 ✓ · 下载文件名全部来自常量 ✓ · 兑换码常量表匹配 ✓
+- **交付前回归**：38/38 结局穷举 + 102/102 选项审计全绿；tests/verify_endings.js 修正 endingSlot 抽样断言（原逻辑反向误报）
+- 性能：本轮无新增热点（P1 节流持续生效；save/mirror/钢印链路经复查均为防抖或去重设计）
+- V11.28 SHA256: 08d68daaeb1976bf646120e517f2f5947bfa7d47f8b9d99c5ae76d16bb9e1bf4

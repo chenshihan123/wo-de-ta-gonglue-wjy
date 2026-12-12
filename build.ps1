@@ -3,8 +3,8 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 Get-Content parts/game.part*.txt -Raw -Encoding UTF8 | Set-Content -NoNewline -Encoding UTF8 index.html
 Write-Host "✅ 已拼接基线"
-foreach ($p in @("patch.txt","patch2.txt","patch3.txt","patch4.txt","patch5.txt","patch6.txt")) {
+foreach ($p in @("patch.txt","patch2.txt","patch3.txt","patch4.txt","patch5.txt","patch6.txt","patch7.txt")) {
   if (Test-Path $p) { python3 apply_patch.py $p }
 }
-Write-Host "预期 SHA256 (V11.27): 4b569ae35c286c971f0f25e75f23373ef401e45d99298d777786e38d2f12f60c"
+Write-Host "预期 SHA256 (V11.28): 08d68daaeb1976bf646120e517f2f5947bfa7d47f8b9d99c5ae76d16bb9e1bf4"
 Write-Host ("实际 SHA256: " + (Get-FileHash index.html -Algorithm SHA256).Hash.ToLower())

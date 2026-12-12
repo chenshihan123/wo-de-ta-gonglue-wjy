@@ -388,6 +388,9 @@ const IC_FALL=[5,7,10];
 const IC_FALL2=[4,9,10];
 const IC_FALL3=[5,6];
 const VALID_END_IDS=ENDINGS.map(e=>e.id);
+const FK1=['eraser','midnight','sakura'];
+const FK2=['ticket','video','umbrella'];
+const FK3=['home','ring'];
 SUFFIX=[];
 (function(){
   SUFFIX[CH1.length]=new Set(['0,0,0']);
@@ -465,8 +468,6 @@ function computeEnding3(s){
 const ALL1=[...ENDINGS,TRUE_END];
 const ALL2=[...ENDINGS2,TRUE_END2];
 const ALL3=[...ENDINGS3,TRUE_END3];
-/* ===== TRUE 数据（审计用） ===== */
-
 const TRUE_STORY=[
 '集齐全部结局的瞬间，日历哗啦啦翻回了九月。',
 '「这一次，换我不留退路了。」——wjy',
@@ -506,10 +507,7 @@ const TRUE3_CHOICES=[
 const TRUE3_FINAL=[
 '黑板上那行字，据说被值日生永远留了下来。',
 '从九月的笔袋，到七月的戒指，',
-'「攻略 wjy」的物语迎来了终章——而真正的答案，从今天起，用余生作答。'];
-const FK1=['eraser','midnight','sakura'];
-const FK2=['ticket','video','umbrella'];
-const FK3=['home','ring'];/* ============ 全选项审计（跑所有选项）============ */
+'「攻略 wjy」的物语迎来了终章——而真正的答案，从今天起，用余生作答。'];/* ============ 全选项审计（跑所有选项）============ */
 const ALLOWED=['t','reply','love','tacit','fire','poison','hate','savage','flag','ck','end'];
 const TAGMAP={savage:'shake',fire:'leap',love:'heart',tacit:'sink',hate:'duck',poison:'jolt'};
 let total=0,issues=[],actCov=0,flagUse={};
