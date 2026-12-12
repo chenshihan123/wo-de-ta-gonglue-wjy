@@ -12,6 +12,7 @@
 
 ```bash
 node tests/verify_endings.js   # 全结局 BFS 穷举：可达性 / 幽灵 id / 动作映射审计
+node tests/verify_choices.js   # 全选项审计：字段完整性 / flag 引用 / 动作触发覆盖
 ```
 
 ## 📦 历史版本归档
