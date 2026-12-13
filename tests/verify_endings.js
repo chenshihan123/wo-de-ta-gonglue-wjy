@@ -1,4 +1,5 @@
-const CH1=[
+#!/usr/bin/env node
+/* 《我的他 · 攻略 wjy》全结局穷举验证器：node tests/verify_endings.js */const CH1=[
 {n:1,time:'九月 · 开学第一天',title:'捡起来的笔袋',
  story:['开学第一天，我的笔袋被走廊的人潮撞翻在地。',
   '隔壁桌的男生蹲下来，替我把笔一支一支捡了起来。',
