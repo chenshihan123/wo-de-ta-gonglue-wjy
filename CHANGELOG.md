@@ -128,3 +128,12 @@
 - 提示表与判定条件方向核对 ✅；提示行 textContent 渲染 ✓
 - **交付前回归**：38/38 结局穷举 + 102/102 选项审计 + 语法 + 全链（p1→p8）byte 级一致
 - V11.29 SHA256: fd50a907450a2a3a99f9bb68d5a1243ca0f14f75c3289d867554757913ef92a0
+
+## V11.30 · 2026-12-18 📱 手机屏幕自适应
+
+- **新增 480px 主断点**：卡片内边距 20→14px、图鉴/回忆册/成就网格单列化（.grid 1fr）、工具栏 mini 按钮触控目标增大（7px 10px）、结局页图标/标题缩放、选项间距微调
+- **380px 断点增补**：mini 6px 9px（折中触控）、立绘竖屏收敛（height min(52vh,380px) · max-width 88vw · opacity .45 防遮挡正文）
+- **弹窗高度上限**：剧情日志/跳章弹窗 88vh→88dvh 双写（含旧浏览器回退）
+- **审计确认已就位**：viewport（viewport-fit=cover）✓ · clamp 流式字号（正文/选项）✓ · 100dvh 双写 ✓ · safe-area-inset 全侧适配 ✓ · touch-action:manipulation ✓ · 选项单列 flex ✓
+- 本轮审计修正：初版 dvh 缺 vh 回退（旧浏览器弹窗失去高度上限）——已双写修复
+- V11.30 SHA256: 02d12c83ca7cf56c78d7626e205a6db40cef7b75d852ac31b0e085a08bd83b62
